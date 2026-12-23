@@ -1,0 +1,83 @@
+# -*- coding: utf-8 -*-
+"""
+ComfyUI Prompt Builder
+左のサイドバーで、ワイルドカードやタグのファイルを階層ごとにたどって探す
+"""
+import json
+
+from aiohttp import web
+from server import PromptServer
+
+from . import pb_data
+from .pb_nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
+
+WEB_DIRECTORY = "./web"
+
+routes = PromptServer.instance.routes
+
+
+def _json(obj):
+    return web.json_response(obj, dumps=lambda o: json.dumps(o, ensure_ascii=False))
+
+
+@routes.get("/gx_prompt_builder/files")
+async def pb_files(request):
+    # ファイルの一覧(件数・読み込みエラー付き)
+    return _json({"files": pb_data.file_summaries()})
+
+
+@routes.get("/gx_prompt_builder/node")
+async def pb_node(request):
+    # 1つの階層の中身
+    fid = request.query.get("file", "")
+    try:
+        path = json.loads(request.query.get("path", "[]"))
+    except Exception:
+        path = []
+    return _json(pb_data.get_node(fid, path))
+
+
+@routes.get("/gx_prompt_builder/search")
+async def pb_search(request):
+    q = request.query.get("q", "")
+    limit = int(request.query.get("limit", "200"))
+    return _json({"hits": pb_data.search(q, limit)})
+
+
+@routes.post("/gx_prompt_builder/expand")
+async def pb_expand(request):
+    # ワイルドカードを試しに展開した例を返す
+    body = await request.json()
+    text = body.get("text", "")
+    n = max(1, min(int(body.get("n", 3)), 10))
+    return _json({"samples": [pb_data.expand(text) for _ in range(n)]})
+
+
+@routes.get("/gx_prompt_builder/presets")
+async def pb_presets(request):
+    return _json({"presets": pb_data.preset_list()})
+
+
+@routes.get("/gx_prompt_builder/preset")
+async def pb_preset_get(request):
+    return _json({"items": pb_data.preset_get(request.query.get("name", ""))})
+
+
+@routes.post("/gx_prompt_builder/preset")
+async def pb_preset_save(request):
+    body = await request.json()
+    name = str(body.get("name", "")).strip()
+    if not name:
+        return _json({"error": "名前がありません"})
+    pb_data.preset_save(name, body.get("items", []))
+    return _json({"ok": True})
+
+
+@routes.post("/gx_prompt_builder/preset_delete")
+async def pb_preset_delete(request):
+    body = await request.json()
+    pb_data.preset_delete(str(body.get("name", "")))
+    return _json({"ok": True})
+
+
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

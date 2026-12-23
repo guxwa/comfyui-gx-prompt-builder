@@ -1,0 +1,52 @@
+# comfyui-gx-prompt-builder
+
+ComfyUI 用のプロンプト組み立てツールです。
+ワイルドカードやタグ集（YAML / TXT）を左のサイドバーで探し、欄ごとに組み立てて、ポジティブ／ネガティブの文として出力します。
+
+A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sidebar, collect tags into named sections, and output positive / negative prompts.
+
+## 機能 / Features
+
+### サイドバー（gx Prompt Builder）
+- ファイル → 分類 → 小分類… と、何階層でもたどれる（開いた状態は保持）
+- 分類名と中身の両方から検索。結果もツリーの形のまま表示し、検索語を強調
+- 中身のプレビュー、コピー、ワイルドカードの試し展開
+- 「＋」ボタンやドラッグで、送り先の欄に追加
+  - 行：その文をそのまま追加（固定）
+  - ワイルドカードの分類：`__ファイル/分類__` を追加（毎回ランダム）
+
+### ノード（追加メニュー：gx / Prompt Builder）
+| ノード | 内容 | 出力 |
+|---|---|---|
+| gx Prompt Builder（まとめ） | 欄を自由に追加・名前変更・並べ替え。ポジ欄とネガ欄。ひな形（2欄・3欄＋ネガ・5欄＋ネガ） | positive / negative |
+| gx Prompt Section（欄） | 1欄ずつ、つないで使う | text |
+
+共通：
+- 欄をクリックすると緑の枠になり「送り先」になる
+- 項目の並べ替え（ドラッグ）、オン／オフ、直接の書き換え、削除
+- 完成形のリアルタイムプレビュー（前につないだノードの分も表示）
+- ワイルドカードが入っているときは「🎲 ワイルドカード展開」で展開例を表示
+- 欄ごとのプリセット保存・呼び出し（置き換え／追加）
+
+出力した文は、ワイルドカードを展開するノード（例：ComfyUI-Lora-Manager の Text / Prompt ノード）につないで使います。
+
+## インストール / Install
+```
+cd ComfyUI/custom_nodes
+git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
+```
+ComfyUI を再起動してください。
+
+## 設定 / Settings
+`settings.example.json` を `settings.json` という名前でコピーし、フォルダの場所を書き換えます。
+（`settings.json` が無いときは `settings.example.json` が使われます）
+
+| 項目 | 内容 |
+|---|---|
+| `roots` | 読み込むフォルダの一覧 |
+| `roots[].label` | サイドバーに出す名前 |
+| `roots[].path` | フォルダの場所（相対パスはこのノードのフォルダから見た場所） |
+| `roots[].wildcard` | `true` にすると、ワイルドカード（`__名前__`）として扱う |
+| `presets_dir` | プリセットの保存先（省略時はこのノードの `presets` フォルダ） |
+
+対応ファイル：`.yaml` / `.yml`（何階層でも可。`表示名: 値` の形も可）、`.txt`（1行1項目）

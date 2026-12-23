@@ -1,0 +1,388 @@
+# -*- coding: utf-8 -*-
+"""
+Prompt Builder のデータ読み込み部分
+- 設定ファイル(settings.json)に書いたフォルダから .yaml / .yml / .txt を読み込む
+- 何階層でもたどれる木構造として扱う
+- 検索、ワイルドカード(__名前__ / {a|b})の試し展開を行う
+"""
+import json
+import os
+import random
+import re
+import threading
+
+try:
+    import yaml
+    try:
+        _Loader = yaml.CSafeLoader  # 速い読み込み(あれば使う)
+    except AttributeError:
+        _Loader = yaml.SafeLoader
+except ImportError:  # PyYAMLはComfyUIに通常入っている
+    yaml = None
+    _Loader = None
+
+PKG_DIR = os.path.dirname(os.path.abspath(__file__))
+SETTINGS_PATH = os.path.join(PKG_DIR, "settings.json")
+EXAMPLE_PATH = os.path.join(PKG_DIR, "settings.example.json")  # settings.json が無いときの見本
+EXTS = (".yaml", ".yml", ".txt")
+
+_lock = threading.Lock()
+_cache = {}  # 絶対パス -> {"mtime":..., "data":..., "error":..., "warning":...}
+
+
+# ---------- 設定 ----------
+def load_settings():
+    """settings.json を読む。無ければ初期値を返す"""
+    default = {
+        "roots": [
+            {"label": "Wildcards", "path": "", "wildcard": True},
+            {"label": "tags", "path": os.path.join(PKG_DIR, "tags"), "wildcard": False},
+        ]
+    }
+    path = SETTINGS_PATH if os.path.exists(SETTINGS_PATH) else EXAMPLE_PATH
+    if not os.path.exists(path):
+        return default
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            s = json.load(f)
+        for r in s.get("roots", []):
+            # 相対パスはこのノードのフォルダから見た場所とする
+            if r.get("path") and not os.path.isabs(r["path"]):
+                r["path"] = os.path.normpath(os.path.join(PKG_DIR, r["path"]))
+        return s
+    except Exception as e:  # 設定が壊れていても動くようにする
+        print(f"[gx Prompt Builder] settings.json を読めません: {e}")
+        return default
+
+
+# ---------- ファイルの読み込み ----------
+def _read_text(path):
+    with open(path, "r", encoding="utf-8-sig") as f:
+        return f.read()
+
+
+def _parse_file(path):
+    """1ファイルを読み、(データ, エラー, 注意) を返す"""
+    text = _read_text(path)
+    if path.lower().endswith(".txt"):
+        lines = [l.strip() for l in text.splitlines()]
+        # 空行と # で始まる行は除く
+        return [l for l in lines if l and not l.startswith("#")], None, None
+    if yaml is None:
+        return None, "PyYAML がありません", None
+    try:
+        return yaml.load(text, Loader=_Loader), None, None
+    except Exception as e:
+        # よくある失敗：タブ文字。空白に置き換えて再挑戦する
+        if "\t" in text:
+            try:
+                data = yaml.load(text.replace("\t", "  "), Loader=_Loader)
+                return data, None, "タブ文字を空白に置き換えて読み込みました"
+            except Exception:
+                pass
+        return None, str(e).splitlines()[0][:200], None
+
+
+def get_file(path):
+    """キャッシュ付きでファイルを読む(更新日時が変わったら読み直す)"""
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return {"data": None, "error": "ファイルがありません", "warning": None}
+    with _lock:
+        c = _cache.get(path)
+        if c and c["mtime"] == mtime:
+            return c
+    data, err, warn = _parse_file(path)
+    c = {"mtime": mtime, "data": data, "error": err, "warning": warn}
+    with _lock:
+        _cache[path] = c
+    return c
+
+
+def list_files():
+    """設定された全フォルダのファイル一覧"""
+    out = []
+    for ri, root in enumerate(load_settings().get("roots", [])):
+        base = root.get("path") or ""
+        if not base or not os.path.isdir(base):
+            continue
+        for dirpath, _dirs, files in os.walk(base):
+            for fn in sorted(files):
+                if not fn.lower().endswith(EXTS) or fn.endswith(".json"):
+                    continue
+                full = os.path.join(dirpath, fn)
+                rel = os.path.relpath(full, base).replace("\\", "/")
+                out.append({
+                    "id": f"{ri}:{rel}",
+                    "root": root.get("label", f"root{ri}"),
+                    "wildcard": bool(root.get("wildcard")),
+                    "name": rel,
+                    "path": full,
+                })
+    return out
+
+
+def _file_by_id(fid):
+    for f in list_files():
+        if f["id"] == fid:
+            return f
+    return None
+
+
+# ---------- 木構造 ----------
+def _count(o):
+    if isinstance(o, dict):
+        return sum(_count(v) for v in o.values())
+    if isinstance(o, list):
+        return len(o)
+    return 1
+
+
+def _is_leaf_dict(o):
+    """値がすべて文字や数字の辞書(表示名: 値 の形)"""
+    return isinstance(o, dict) and o and all(not isinstance(v, (dict, list)) for v in o.values())
+
+
+def _to_text(v):
+    if isinstance(v, dict):  # 「a: b」がYAMLで辞書になってしまったもの
+        return ", ".join(f"{k}: {w}" for k, w in v.items())
+    return "" if v is None else str(v)
+
+
+def describe(node):
+    """1つの階層の中身を、画面に出せる形にする"""
+    groups, entries = [], []
+    if isinstance(node, dict):
+        if _is_leaf_dict(node):
+            entries = [{"label": str(k), "value": _to_text(v)} for k, v in node.items()]
+        else:
+            for k, v in node.items():
+                if isinstance(v, (dict, list)):
+                    groups.append({"name": str(k), "count": _count(v),
+                                   "leaf": isinstance(v, list) or _is_leaf_dict(v)})
+                else:
+                    entries.append({"label": str(k), "value": _to_text(v)})
+    elif isinstance(node, list):
+        for v in node:
+            # 「- 表示名: 値」の形(1つだけの辞書)は、ラベルと値に分ける
+            if isinstance(v, dict) and len(v) == 1 and not isinstance(next(iter(v.values())), (dict, list)):
+                k, w = next(iter(v.items()))
+                entries.append({"label": str(k), "value": _to_text(w)})
+            else:
+                entries.append({"label": "", "value": _to_text(v)})
+    elif node is not None:
+        entries = [{"label": "", "value": _to_text(node)}]
+    return {"groups": groups, "entries": entries}
+
+
+def get_node(fid, path):
+    f = _file_by_id(fid)
+    if not f:
+        return {"error": "ファイルが見つかりません"}
+    c = get_file(f["path"])
+    if c["error"]:
+        return {"error": c["error"]}
+    node = c["data"]
+    for p in path:
+        if isinstance(node, dict) and p in node:
+            node = node[p]
+        else:
+            # YAMLのキーが数字などの場合に備え、文字にして探す
+            hit = None
+            if isinstance(node, dict):
+                for k in node:
+                    if str(k) == p:
+                        hit = k
+                        break
+            if hit is None:
+                return {"error": "階層が見つかりません"}
+            node = node[hit]
+    res = describe(node)
+    res["warning"] = c["warning"]
+    return res
+
+
+def file_summaries():
+    out = []
+    for f in list_files():
+        c = get_file(f["path"])
+        out.append({k: f[k] for k in ("id", "root", "wildcard", "name")} |
+                   {"count": _count(c["data"]) if c["data"] is not None else 0,
+                    "error": c["error"], "warning": c["warning"]})
+    return out
+
+
+# ---------- 検索 ----------
+def search(q, limit=200):
+    q = (q or "").strip().lower()
+    if not q:
+        return []
+    words = q.split()
+    hits = []
+
+    def match(text):
+        t = text.lower()
+        return all(w in t for w in words)
+
+    for f in list_files():
+        c = get_file(f["path"])
+        if c["data"] is None:
+            continue
+
+        def walk(node, path):
+            if len(hits) >= limit:
+                return
+            if isinstance(node, dict) and not _is_leaf_dict(node):
+                for k, v in node.items():
+                    p = path + [str(k)]
+                    if isinstance(v, (dict, list)):
+                        if match(str(k)):
+                            hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": p,
+                                         "kind": "group", "text": str(k), "count": _count(v),
+                                         "leaf": isinstance(v, list) or _is_leaf_dict(v)})
+                        walk(v, p)
+                    elif match(str(k)) or match(_to_text(v)):
+                        hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
+                                     "kind": "entry", "label": str(k), "text": _to_text(v)})
+                    if len(hits) >= limit:
+                        return
+            else:
+                d = describe(node)
+                for e in d["entries"]:
+                    if match(e["label"]) or match(e["value"]):
+                        hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
+                                     "kind": "entry", "label": e["label"], "text": e["value"]})
+                        if len(hits) >= limit:
+                            return
+
+        walk(c["data"], [])
+        if len(hits) >= limit:
+            break
+    return hits
+
+
+# ---------- ワイルドカードの試し展開 ----------
+def _wildcard_index():
+    """__名前__ で呼べる候補の一覧(LoRA Managerと同じく、キーを / でつないだ名前)"""
+    idx = {}
+    for f in list_files():
+        if not f["wildcard"]:
+            continue
+        c = get_file(f["path"])
+        data = c["data"]
+        if data is None:
+            continue
+        if isinstance(data, list):  # txt
+            idx[os.path.splitext(f["name"])[0]] = [_to_text(v) for v in data]
+            continue
+
+        def walk(node, path):
+            if isinstance(node, list):
+                idx["/".join(path)] = [_to_text(v) for v in node]
+            elif isinstance(node, dict):
+                for k, v in node.items():
+                    walk(v, path + [str(k)])
+
+        walk(data, [])
+    return idx
+
+
+_REF = re.compile(r"__([^_\s][^\s]*?)__")
+_CHOICE = re.compile(r"\{([^{}]*)\}")
+
+
+def expand(text, rng=None, depth=0):
+    """__名前__ と {a|b|2::c} を1回だけランダムに展開した例を返す"""
+    rng = rng or random.Random()
+    if depth > 10:
+        return text
+    idx = _wildcard_index() if depth == 0 else expand._idx
+    expand._idx = idx
+
+    def pick_choice(m):
+        opts = m.group(1).split("|")
+        weighted = []
+        for o in opts:
+            mm = re.match(r"^\s*(\d+(?:\.\d+)?)::(.*)$", o, re.S)
+            weighted.append((float(mm.group(1)), mm.group(2)) if mm else (1.0, o))
+        total = sum(w for w, _ in weighted) or 1
+        r = rng.random() * total
+        for w, o in weighted:
+            r -= w
+            if r <= 0:
+                return o
+        return weighted[-1][1]
+
+    def pick_ref(m):
+        name = m.group(1)
+        cands = idx.get(name)
+        if cands is None:  # 短い名前:末尾が一致するものを探す
+            keys = [k for k in idx if k.endswith("/" + name)]
+            cands = [c for k in keys for c in idx[k]] if keys else None
+        if not cands:
+            return m.group(0)
+        return rng.choice(cands)
+
+    prev = None
+    while prev != text:
+        prev = text
+        text = _CHOICE.sub(pick_choice, text)
+        text = _REF.sub(pick_ref, text)
+        depth += 1
+        if depth > 10:
+            break
+    return text
+
+
+# ---------- プリセット(欄の中身に名前を付けて保存) ----------
+def _presets_path():
+    d = load_settings().get("presets_dir") or os.path.join(PKG_DIR, "presets")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, "prompt_builder_presets.json")
+
+
+def _presets_load():
+    p = _presets_path()
+    if not os.path.exists(p):
+        return {}
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        print(f"[gx Prompt Builder] プリセットを読めません: {e}")
+        return {}
+
+
+def _presets_write(data):
+    p = _presets_path()
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, p)  # 途中で壊れないよう、書き終えてから置き換える
+
+
+def preset_list():
+    data = _presets_load()
+    out = []
+    for name, items in data.items():
+        texts = [i.get("text", "") for i in items if isinstance(i, dict)]
+        out.append({"name": name, "count": len(texts), "preview": ", ".join(texts)[:300]})
+    return out
+
+
+def preset_get(name):
+    return _presets_load().get(name, [])
+
+
+def preset_save(name, items):
+    data = _presets_load()
+    data[name] = [{"text": str(i.get("text", "")), "on": bool(i.get("on", True))} for i in items if isinstance(i, dict)]
+    _presets_write(data)
+
+
+def preset_delete(name):
+    data = _presets_load()
+    if name in data:
+        del data[name]
+        _presets_write(data)

@@ -1,0 +1,6 @@
+# 個人の設定(フォルダの場所)は上げない
+settings.json
+# プリセット(初期の保存先)
+presets/
+__pycache__/
+*.pyc

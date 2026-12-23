@@ -1,0 +1,7 @@
+{
+  "roots": [
+    {"label": "Wildcards", "path": "C:/path/to/Wildcards", "wildcard": true},
+    {"label": "Tags", "path": "C:/path/to/Tags", "wildcard": false}
+  ],
+  "presets_dir": "C:/path/to/Presets"
+}
