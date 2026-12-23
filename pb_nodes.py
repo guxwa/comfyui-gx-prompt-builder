@@ -77,7 +77,12 @@ class GxPromptBuilder:
         secs = data.get("sections", []) if isinstance(data, dict) else []
         pos = [_clean(positive_in)] + [_items_text(s.get("items")) for s in secs if not s.get("neg")]
         neg = [_clean(negative_in)] + [_items_text(s.get("items")) for s in secs if s.get("neg")]
-        return (", ".join(p for p in pos if p), ", ".join(n for n in neg if n))
+        neg_text = ", ".join(n for n in neg if n)
+        # 後ろの Negative Wildcard Processor は <! !> の中身を空白でつなぐため、
+        # 最後にカンマを付けて、タグがくっつかないようにする
+        if neg_text:
+            neg_text += ", "
+        return (", ".join(p for p in pos if p), neg_text)
 
 
 NODE_CLASS_MAPPINGS = {"GxPromptSection": GxPromptSection, "GxPromptBuilder": GxPromptBuilder}
