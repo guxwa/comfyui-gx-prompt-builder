@@ -66,6 +66,8 @@ export const itemsText = (items) => joinParts((items || []).filter((x) => x.on !
 const PB = (window.GxPromptBuilder = window.GxPromptBuilder || {});
 PB.target = null;
 PB.setTarget = (t) => {
+  // すでに送り先になっている欄なら何もしない（画面を作り直すと、クリックが効かなくなるため）
+  if (t && PB.target?.el === t.el) return;
   if (PB.target?.el) PB.target.el.classList.remove("target");
   PB.target = t;
   if (t?.el) t.el.classList.add("target");
@@ -207,9 +209,15 @@ export function sectionBox(node, sec, opts = {}) {
   const makeTarget = () => PB.setTarget({ node, el: box, sec, add: (t) => add(t) });
 
   let dragFrom = -1;
+  let lastSig = null; // 前回作ったときの中身（変わっていなければ作り直さない）
   function render() {
     const isT = PB.target?.sec === sec;
     badge.textContent = isT ? `★送り先 ${sec.items.length}件` : `${sec.items.length}件`;
+    // 中身が同じなら一覧は作り直さない
+    // （作り直すと、押した✕や入力中の文字欄が消えて、クリックや入力が効かなくなるため）
+    const sig = JSON.stringify(sec.items);
+    if (sig === lastSig) return;
+    lastSig = sig;
     list.innerHTML = "";
     if (!sec.items.length) list.append(h("div", { class: "pbs-empty" }, "クリックで送り先にして＋、またはここへドラッグ"));
     sec.items.forEach((it, i) => {
@@ -220,7 +228,7 @@ export function sectionBox(node, sec, opts = {}) {
       cb.addEventListener("change", () => { it.on = cb.checked; changed(); });
       const row = h("div", { class: "pbs-item" + (it.on === false ? " off" : ""), draggable: "true" },
         h("span", { class: "pbs-grip", title: "ドラッグで並べ替え" }, "⋮⋮"), cb, txt,
-        h("span", { class: "pbs-del", title: "削除", onclick: () => { sec.items.splice(i, 1); changed(); } }, "✕"));
+        h("span", { class: "pbs-del", title: "削除", onclick: (e) => { e.stopPropagation(); sec.items.splice(i, 1); changed(); } }, "✕"));
       row.addEventListener("dragstart", (e) => { dragFrom = i; e.dataTransfer.setData("text/x-pbs-move", String(i)); e.dataTransfer.effectAllowed = "move"; e.stopPropagation(); });
       row.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); row.classList.add("drag-over"); });
       row.addEventListener("dragleave", () => row.classList.remove("drag-over"));
