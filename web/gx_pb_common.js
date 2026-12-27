@@ -220,6 +220,15 @@ async function askOverPop(pop, ...args) {
   try { return await askConfirm(...args); } finally { PB._asking = false; pop.style.visibility = ""; }
 }
 
+// 同じ名前があるときは、上書きしてよいか確認してから保存する
+async function savePreset(name, items) {
+  try {
+    if ((await presetList()).some((p) => p.name === name) &&
+      !(await askConfirm("プリセットの上書き", "同じ名前のプリセットがあります。上書きしますか？（前の内容は残りません）", "overwrite", [name]))) return;
+    await presetSave(name, items); notify(`保存しました：${name}`);
+  } catch (e) { notify(`保存できませんでした：${e.message}`, "error"); }
+}
+
 async function openPresetMenu(anchor, onLoad) {
   closePops();
   const pop = h("div", { class: "pbs-pop" }, "読み込み中…");
@@ -344,7 +353,7 @@ export function sectionBox(node, sec, opts = {}) {
   const head = h("div", { class: "pbs-head" }, name, badge,
     h("button", { class: "pbs-btn", title: "自分で書いた文を追加", onclick: (e) => { e.stopPropagation(); add(""); setTimeout(() => list.querySelector(".pbs-item:last-child .pbs-text")?.focus(), 0); } }, "＋行"),
     h("button", { class: "pbs-btn", title: "全部オン／全部オフ", onclick: (e) => { e.stopPropagation(); const allOn = sec.items.every((x) => x.on !== false); sec.items.forEach((x) => (x.on = !allOn)); changed(); } }, "オン/オフ"),
-    h("button", { class: "pbs-btn", title: "この欄をプリセットとして保存", onclick: async (e) => { e.stopPropagation(); const n = await askText("プリセットとして保存", "プリセットの名前", sec.name || ""); if (n && n.trim()) { await presetSave(n.trim(), sec.items); notify(`保存しました：${n.trim()}`); } } }, "保存"),
+    h("button", { class: "pbs-btn", title: "この欄をプリセットとして保存", onclick: async (e) => { e.stopPropagation(); const n = await askText("プリセットとして保存", "プリセットの名前", sec.name || ""); if (n && n.trim()) await savePreset(n.trim(), sec.items); } }, "保存"),
     presetBtn,
     ...(opts.extraButtons || []));
   if (opts.hideName) name.style.display = "none", badge.style.flex = "1";
