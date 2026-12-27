@@ -8,8 +8,8 @@ import json
 from aiohttp import web
 from server import PromptServer
 
-from . import pb_data, pb_edit, pb_fav
-from .pb_nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
+from . import pb_data, pb_edit, pb_fav, pb_pick
+from .pb_nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS, saved_text
 
 WEB_DIRECTORY = "./web"
 
@@ -181,6 +181,31 @@ async def pb_template(request):
         return _json({"ok": True})
     except Exception as e:
         return _json({"error": str(e)})
+
+
+@routes.get("/gx_prompt_builder/places")
+async def pb_places(request):
+    try:
+        return _json(pb_pick.places())
+    except Exception as e:
+        return _json({"error": str(e), "places": [], "fav": 0})
+
+
+@routes.post("/gx_prompt_builder/pick")
+async def pb_pick_preview(request):
+    # 完成文用ノードの画面：選べる題名の一覧と、今の番号で出るもの
+    b = await request.json()
+    d = b.get("pick") or {}
+    try:
+        names = [p for p, _o in pb_pick.candidates(d)]
+        try:
+            r = pb_pick.choose(d, int(b.get("seed") or 0))
+            pos, neg = saved_text(r.pop("prompt"))
+            return _json({"names": names, **r, "pos": pos, "neg": neg})
+        except ValueError as e:
+            return _json({"names": names, "error": str(e)})
+    except Exception as e:
+        return _json({"names": [], "error": str(e)})
 
 
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

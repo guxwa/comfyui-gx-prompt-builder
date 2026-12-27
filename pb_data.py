@@ -401,10 +401,58 @@ def _pick_choice(body, rng):
     return sep.join(out)
 
 
-def expand(text, rng=None):
+def _cands(idx, name):
+    cands = idx.get(name)
+    if cands is None:  # 短い名前:末尾が一致するものを探す
+        cands = [c for k in idx if k.endswith("/" + name) for c in idx[k]]
+    return cands
+
+
+def expand_n(text, n, rng, idx):
+    """__名前__ だけの文なら、違うものを n 個選んで展開する。ほかの文は、n回展開して同じ結果を除く"""
+    n = n if isinstance(n, int) and n > 1 else 1
+    if n == 1:
+        return expand(text, rng, idx)
+    m = _REF.fullmatch(text)
+    c = list(dict.fromkeys(_cands(idx, m.group(1)))) if m else []
+    got = [expand(x, rng, idx) for x in rng.sample(c, min(n, len(c)))] if c else [expand(text, rng, idx) for _ in range(n)]
+    return ", ".join(dict.fromkeys(g.strip().strip(",").strip() for g in got))
+
+
+def split_neg(pos, neg=""):
+    """文の中の <!ネガ!> を、ネガ側へ移す"""
+    clean = lambda t: t.strip().strip(",").strip()
+    out = [clean(neg)] + [clean(x) for x in re.findall(r"<!(.*?)!>", pos, re.S)]
+    if "<!" in pos:
+        pos = ", ".join(p for p in map(clean, re.split(r",\s*,", re.sub(r"<!.*?!>", "", pos, flags=re.S))) if p)
+    return clean(pos), ", ".join(x for x in out if x)
+
+
+def find(node, path):
+    """道筋の先の中身(なければ None)"""
+    for p in path:
+        k = _find_key(node, p) if isinstance(node, dict) else None
+        if k is None:
+            return None
+        node = node[k]
+    return node
+
+
+def files_sign():
+    """読み込んでいるファイルの更新日時をまとめた目印"""
+    out = []
+    for f in list_files():
+        try:
+            out.append((f["id"], os.path.getmtime(f["path"])))
+        except OSError:
+            pass
+    return repr(out)
+
+
+def expand(text, rng=None, idx=None):
     """__名前__ と {a|b|2::c} を1回だけランダムに展開した例を返す"""
     rng = rng or random.Random()
-    idx = _wildcard_index()
+    idx = _wildcard_index() if idx is None else idx
 
     hit = [False]  # この回で、何かを展開したか
 
@@ -413,10 +461,7 @@ def expand(text, rng=None):
         return _pick_choice(m.group(1), rng)
 
     def pick_ref(m):
-        name = m.group(1)
-        cands = idx.get(name)
-        if cands is None:  # 短い名前:末尾が一致するものを探す
-            cands = [c for k in idx if k.endswith("/" + name) for c in idx[k]]
+        cands = _cands(idx, m.group(1))
         if not cands:
             return m.group(0)
         hit[0] = True
@@ -472,7 +517,7 @@ def preset_get(name):
 
 def preset_save(name, items):
     data = _presets_load()
-    data[name] = [{"text": str(i.get("text", "")), "on": bool(i.get("on", True))} for i in items if isinstance(i, dict)]
+    data[name] = [{"text": str(i.get("text", "")), "on": bool(i.get("on", True)), **{k: i[k] for k in ("w", "n") if isinstance(i.get(k), (int, float))}} for i in items if isinstance(i, dict)]
     _presets_write(data)
 
 

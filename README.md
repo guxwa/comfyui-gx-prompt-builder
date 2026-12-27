@@ -33,6 +33,9 @@ A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sid
 | ノード | 内容 | 出力 |
 |---|---|---|
 | gx Prompt Builder（まとめ） | 欄を自由に追加・名前変更・並べ替え。ポジ欄とネガ欄。ひな形、つなぎ方（タグ／文章）の切り替え | positive / negative |
+| gx Tag Prompt（タグ用） | 選んだタグをそのまま出す。行ごとに強さを付けられ、同じタグの2つ目からを消せる | positive / negative |
+| gx Wildcard Prompt（ワイルドカード用） | 分類からランダムに選び、**このノードで展開して**出す。行ごとに選ぶ数を決められる。前につないだ文も展開する | positive / negative |
+| gx Saved Prompt（完成文用） | 保存した完成文を、固定・順番・ランダムで出す。お気に入りの中からも選べる | positive / negative / name |
 | gx Prompt Section（欄） | 1欄ずつ、つないで使う | text |
 
 共通：
@@ -66,9 +69,19 @@ A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sid
 | タグ | `Tags` の `gx-tags.yaml` |
 | ワイルドカード | `Wildcards` の `gx-wildcards.yaml`（`__GX/分類/名前__` で呼び出し） |
 
-ComfyUI-Lora-Manager で展開する場合は、最初の1回だけ `gx-wildcards` を有効にしてください。
+ComfyUI-Lora-Manager で展開する場合だけ、最初の1回だけ `gx-wildcards` を有効にしてください。
 
-出力した文は、ワイルドカードを展開するノード（例：ComfyUI-Lora-Manager の Text / Prompt ノード）につないで使います。
+ワイルドカードの展開に、ほかの拡張機能は必要ありません。まとめノードなどの出力を gx Wildcard Prompt（ワイルドカード用）につなぐと、展開した文になります。
+ComfyUI-Lora-Manager の Text / Prompt ノードなど、展開できるノードにつないでも使えます。
+
+| 書き方 | 意味 |
+|---|---|
+| `__ファイルの一番上の分類/分類__` | 分類から1つ選ぶ |
+| `{a\|b\|2::c}` | 1つ選ぶ。`2::` は出やすさ |
+| `{2-3$$, $$a\|b\|c}` | 2〜3個選んで `, ` でつなぐ |
+| `<!lowres!>` | 中身をネガティブ側へ移す |
+
+「順番」は seed の値で決まります。選び方を「順番」にすると、生成のたびに seed が1つずつ増える設定に切り替わります。
 
 ## インストール / Install
 ```

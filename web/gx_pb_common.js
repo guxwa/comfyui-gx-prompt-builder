@@ -15,7 +15,7 @@ export const h = (tag, attrs = {}, ...kids) => {
 };
 
 export const DRAG_TYPE = "application/x-gx-prompt-builder"; // サイドバーからのドラッグ
-export const NODE_TYPES = ["GxPromptSection", "GxPromptBuilder"];
+export const NODE_TYPES = ["GxPromptSection", "GxPromptBuilder", "GxTagPrompt", "GxWildcardPrompt", "GxSavedPrompt"];
 
 const CSS = `
 .pbs-wrap{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--fg-color,#ddd);box-sizing:border-box;padding:2px;overflow:hidden}
@@ -43,6 +43,11 @@ const CSS = `
 .pbs-del{cursor:pointer;opacity:.5}.pbs-del:hover{opacity:1;color:#f88}
 .pbs-star{cursor:pointer;opacity:.55;font-size:11px;white-space:nowrap}.pbs-star:hover{opacity:1;color:#fc6}
 .gxpb-star{cursor:pointer;opacity:.45;flex:none;width:15px;text-align:center;user-select:none}.gxpb-star:hover,.gxpb-star.on{opacity:1;color:#fc6}
+.pbs-num{width:46px;flex:none;padding:0 2px;border-radius:3px;border:1px solid var(--border-color,#555);background:var(--comfy-input-bg,#222);color:inherit;font-size:11px;text-align:right}
+.pbs-num.on{border-color:#fc6;color:#fc6}
+.pbs-out{border-top:1px solid rgba(127,127,127,.35);padding-top:4px;max-height:130px;overflow:auto;flex:none;word-break:break-word}
+.pbs-out .lbl{opacity:.6}.pbs-out .neg{color:#e8a0a0}.pbs-out .warn{color:#fc6}
+.pbs-pick{display:grid;grid-template-columns:auto 1fr;gap:4px 6px;align-items:center;flex:none}.pbs-pick select{width:100%;min-width:0;text-overflow:ellipsis}
 .pbs-empty{opacity:.45;padding:4px;text-align:center}
 .pbs-foot{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:4px 6px;border:1px solid rgba(127,127,127,.35);border-radius:6px;flex:none}
 .pbs-foot .lbl{opacity:.7}
@@ -113,7 +118,7 @@ PB.setTarget = (t) => {
   PB.refreshAll?.();
 };
 PB.addToTarget = (text) => {
-  if (!PB.target || !app.graph.getNodeById(PB.target.node.id) || !PB.target.el.isConnected) return false;
+  if (!PB.target?.add || !app.graph.getNodeById(PB.target.node.id) || !PB.target.el.isConnected) return false;
   PB.target.add(text);
   return true;
 };
@@ -123,9 +128,13 @@ PB.addToTarget = (text) => {
 // 戻り値："ok"=入れた / "cancel"=やめた / "none"=ノードがない / "many"=複数あって決められない
 PB.loadPrompt = async (sections, meta) => {
   const t = PB.target;
+  const pick = (n) => (n._pbPick(meta), "ok"); // 完成文用ノードには、選んだものとして入れる
+  if (t?.node?._pbPick && meta?.src && t.el.isConnected && app.graph.getNodeById(t.node.id) === t.node) return pick(t.node);
   let node = t?.node?._pbLoad && t.el.isConnected && app.graph.getNodeById(t.node.id) === t.node ? t.node : null;
   if (!node) {
     const all = (app.graph?._nodes || []).filter((n) => n._pbLoad);
+    const picks = (app.graph?._nodes || []).filter((n) => n._pbPick);
+    if (!all.length && picks.length === 1 && meta?.src) return pick(picks[0]);
     if (all.length !== 1) return all.length ? "many" : "none";
     node = all[0];
   }
@@ -454,6 +463,20 @@ export async function openTemplates(anchor, cur, apply) {
   } catch (e) { pop.textContent = `ひな形を読めませんでした：${e.message}`; }
 }
 
+// 行ごとの数字の欄。num：{key, def, min, max, step, title}
+function numBox(it, num, changed) {
+  const el = h("input", { type: "number", class: "pbs-num" + (it[num.key] != null ? " on" : ""), min: num.min, max: num.max, step: num.step, title: num.title });
+  el.value = it[num.key] ?? num.def;
+  el.addEventListener("change", () => {
+    const v = Math.min(num.max, Math.max(num.min, Math.round((parseFloat(el.value) || num.def) / num.step) * num.step));
+    if (Math.abs(v - num.def) < 1e-6) delete it[num.key]; else it[num.key] = +v.toFixed(2);
+    changed();
+  });
+  el.addEventListener("keydown", (e) => e.stopPropagation());
+  el.addEventListener("pointerdown", (e) => e.stopPropagation());
+  return el;
+}
+
 // ---------- 欄(1つ分)の画面 ----------
 // sec: {name, items:[{text,on}], neg:boolean}
 export function sectionBox(node, sec, opts = {}) {
@@ -487,6 +510,7 @@ export function sectionBox(node, sec, opts = {}) {
       cb.addEventListener("change", () => { it.on = cb.checked; changed(); });
       const row = h("div", { class: "pbs-item" + (it.on === false ? " off" : ""), draggable: "true" },
         h("span", { class: "pbs-grip", title: "ドラッグで並べ替え" }, "⋮⋮"), cb, star(() => ({ type: "line", value: it.text, name: "" })), txt,
+        opts.num ? numBox(it, opts.num, changed) : null,
         h("span", { class: "pbs-star", title: "この行に名前を付けて、タグとして保存", onclick: (e) => { e.stopPropagation(); openSaveTag(e.currentTarget, it.text); } }, "保存"),
         h("span", { class: "pbs-del", title: "削除", onclick: (e) => { e.stopPropagation(); sec.items.splice(i, 1); changed(); } }, "✕"));
       row.addEventListener("dragstart", (e) => { dragFrom = i; e.dataTransfer.setData("text/x-pbs-move", String(i)); e.dataTransfer.effectAllowed = "move"; e.stopPropagation(); });
@@ -511,7 +535,7 @@ export function sectionBox(node, sec, opts = {}) {
     if (ext) add(JSON.parse(ext).text);
   });
 
-  const presetBtn = h("button", { class: "pbs-btn", title: "プリセットを呼び出す", onclick: (e) => { e.stopPropagation(); openPresetMenu(presetBtn, (items, mode) => { const copy = items.map((x) => ({ text: x.text, on: x.on !== false })); if (mode === "replace") sec.items.splice(0, sec.items.length, ...copy); else sec.items.push(...copy); changed(); }); } }, "呼出");
+  const presetBtn = h("button", { class: "pbs-btn", title: "プリセットを呼び出す", onclick: (e) => { e.stopPropagation(); openPresetMenu(presetBtn, (items, mode) => { const copy = items.map((x) => ({ ...x, on: x.on !== false })); if (mode === "replace") sec.items.splice(0, sec.items.length, ...copy); else sec.items.push(...copy); changed(); }); } }, "呼出");
   const head = h("div", { class: "pbs-head" }, name, badge,
     h("button", { class: "pbs-btn", title: "自分で書いた文を追加", onclick: (e) => { e.stopPropagation(); add(""); setTimeout(() => list.querySelector(".pbs-item:last-child .pbs-text")?.focus(), 0); } }, "＋行"),
     h("button", { class: "pbs-btn", title: "全部オン／全部オフ", onclick: (e) => { e.stopPropagation(); const allOn = sec.items.every((x) => x.on !== false); sec.items.forEach((x) => (x.on = !allOn)); changed(); } }, "オン/オフ"),

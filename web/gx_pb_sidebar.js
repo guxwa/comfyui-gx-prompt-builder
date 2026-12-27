@@ -37,10 +37,10 @@ function addTo(root, text) {
 }
 
 // 完成文を、gx Prompt Builder（まとめ）ノードに欄ごと呼び出す
-async function loadPrompt(root, p) {
-  const r = (await window.GxPromptBuilder?.loadPrompt?.(p.sections, { name: p.name, category: p.mine ? p.path?.[0] : "", style: p.style })) || "none";
+async function loadPrompt(root, p, file) {
+  const r = (await window.GxPromptBuilder?.loadPrompt?.(p.sections, { name: p.name, category: p.mine ? p.path?.[0] : "", style: p.style, src: file && { root: file.root, file: file.name, path: p.path } })) || "none";
   if (r === "ok") toast(root, `呼び出しました：${p.name}`);
-  else if (r === "none") toast(root, "gx Prompt Builder（まとめ）ノードがありません。先にノードを置いてください");
+  else if (r === "none") toast(root, "まとめノードも完成文用ノードもありません。先にノードを置いてください");
   else if (r === "many") toast(root, "まとめノードが複数あります。入れたいノードの欄を1回クリックしてください");
 }
 
@@ -250,7 +250,7 @@ function promptRow(root, p, file, fav) {
   const nm = h("span", { class: "pb-name", title: p.name }); addHL(nm, p.name);
   const row = h("div", { class: "pb-row" }, caret, star(() => favOf(file, [...p.path, p.name], "prompt", p.name)), "📄", nm);
   if (EDIT && !fav) row.append(...promptEditButtons(file, p));
-  else row.append(btn("呼び出す", "欄の構成ごと、gx Prompt Builder（まとめ）ノードに入れる", () => loadPrompt(root, p)));
+  else row.append(btn("呼び出す", "まとめノードに欄の構成ごと入れる（完成文用ノードをクリックしてあれば、そちらで選ぶ）", () => loadPrompt(root, p, file)));
   row.addEventListener("click", () => {
     const show = detail.style.display === "none";
     detail.style.display = show ? "block" : "none"; caret.textContent = show ? "▾" : "▸";
