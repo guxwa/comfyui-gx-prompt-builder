@@ -105,6 +105,12 @@ def list_files():
     out = []
     for ri, root in enumerate(load_settings().get("roots", [])):
         base = root.get("path") or ""
+        if base and root.get("prompts") and not os.path.isdir(base):
+            # 完成文の置き場は、無ければ作る
+            try:
+                os.makedirs(base, exist_ok=True)
+            except OSError as e:
+                print(f"[gx Prompt Builder] フォルダを作れません: {e}")
         if not base or not os.path.isdir(base):
             continue
         for dirpath, _dirs, files in os.walk(base):
@@ -130,8 +136,39 @@ def _file_by_id(fid):
     return None
 
 
+# ---------- 完成文(欄の構成ごと保存したプロンプト) ----------
+def is_prompt(o):
+    """「題名: {sections: [{name, neg, items}]}」の中身かどうか"""
+    if not isinstance(o, dict):
+        return False
+    secs = o.get("sections")
+    return isinstance(secs, list) and bool(secs) and all(isinstance(s, dict) and "items" in s for s in secs)
+
+
+def prompt_sections(o):
+    """完成文を、ノードにそのまま入れられる形にそろえる"""
+    out = []
+    for s in o["sections"]:
+        items = s.get("items") or []
+        if not isinstance(items, list):
+            items = [items]
+        rows = []
+        for it in items:
+            if isinstance(it, dict) and "text" in it:
+                # YAMLでは、引用符のない on というキーが True に変わるため、両方を見る
+                on = it["on"] if "on" in it else it.get(True, True)
+                rows.append({"text": _to_text(it.get("text")), "on": on is not False})
+            else:  # 文だけを書いた短い形
+                rows.append({"text": _to_text(it), "on": True})
+        neg = bool(s.get("neg"))
+        out.append({"name": _to_text(s.get("name")) or ("ネガティブ" if neg else "欄"), "neg": neg, "items": rows})
+    return out
+
+
 # ---------- 木構造 ----------
 def _count(o):
+    if is_prompt(o):
+        return 1  # 完成文は、欄がいくつあっても1件
     if isinstance(o, dict):
         return sum(_count(v) for v in o.values())
     if isinstance(o, list):
@@ -152,13 +189,15 @@ def _to_text(v):
 
 def describe(node):
     """1つの階層の中身を、画面に出せる形にする"""
-    groups, entries = [], []
+    groups, entries, prompts = [], [], []
     if isinstance(node, dict):
         if _is_leaf_dict(node):
             entries = [{"label": str(k), "value": _to_text(v)} for k, v in node.items()]
         else:
             for k, v in node.items():
-                if isinstance(v, (dict, list)):
+                if is_prompt(v):
+                    prompts.append({"name": str(k), "sections": prompt_sections(v)})
+                elif isinstance(v, (dict, list)):
                     groups.append({"name": str(k), "count": _count(v),
                                    "leaf": isinstance(v, list) or _is_leaf_dict(v)})
                 else:
@@ -173,7 +212,7 @@ def describe(node):
                 entries.append({"label": "", "value": _to_text(v)})
     elif node is not None:
         entries = [{"label": "", "value": _to_text(node)}]
-    return {"groups": groups, "entries": entries}
+    return {"groups": groups, "entries": entries, "prompts": prompts}
 
 
 def get_node(fid, path):
@@ -236,7 +275,14 @@ def search(q, limit=200):
             if isinstance(node, dict) and not _is_leaf_dict(node):
                 for k, v in node.items():
                     p = path + [str(k)]
-                    if isinstance(v, (dict, list)):
+                    if is_prompt(v):
+                        # 完成文は、題名・欄の名前・中身のどれかに一致すれば1件とする
+                        secs = prompt_sections(v)
+                        body = " ".join([str(k)] + [s["name"] for s in secs] + [i["text"] for s in secs for i in s["items"]])
+                        if match(body):
+                            hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
+                                         "kind": "prompt", "text": str(k), "sections": secs})
+                    elif isinstance(v, (dict, list)):
                         if match(str(k)):
                             hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": p,
                                          "kind": "group", "text": str(k), "count": _count(v),

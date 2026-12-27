@@ -45,6 +45,14 @@ function addTo(root, text) {
   else toast(root, "送り先の欄がありません。gx Prompt Section / gx Prompt Builder ノードの欄を1回クリックしてください");
 }
 
+// 完成文を、gx Prompt Builder（まとめ）ノードに欄ごと呼び出す
+function loadPrompt(root, p) {
+  const r = window.GxPromptBuilder?.loadPrompt?.(p.sections) || "none";
+  if (r === "ok") toast(root, `呼び出しました：${p.name}`);
+  else if (r === "none") toast(root, "gx Prompt Builder（まとめ）ノードがありません。先にノードを置いてください");
+  else if (r === "many") toast(root, "まとめノードが複数あります。入れたいノードの欄を1回クリックしてください");
+}
+
 // ---------- 見た目 ----------
 const CSS = `
 .pb-root{display:flex;flex-direction:column;height:100%;font-size:13px;color:var(--fg-color,#ddd)}
@@ -68,6 +76,12 @@ const CSS = `
 .pb-ref{color:#c4a7ff}
 .pb-samples{margin:2px 0 6px 18px;padding:6px;border-radius:6px;background:rgba(127,127,127,.12);font-size:12px}
 .pb-samples div{padding:2px 0;border-bottom:1px dotted rgba(127,127,127,.25)}
+.pb-prompt{border-bottom:1px solid rgba(127,127,127,.12)}
+.pb-detail{margin:2px 0 6px 18px;padding:6px;border-radius:6px;background:rgba(127,127,127,.12);font-size:12px}
+.pb-sec{padding:3px 0;border-bottom:1px dotted rgba(127,127,127,.25);line-height:1.35;word-break:break-word}
+.pb-secname{font-weight:bold;opacity:.8;margin-right:6px}
+.pb-sec.neg .pb-secname{color:#e8a0a0}
+.pb-off{opacity:.4;text-decoration:line-through}
 .pb-err{color:#f88;font-size:12px;padding:2px 6px}
 .pb-warn{color:#fc6;font-size:11px;padding:2px 6px}
 .pb-hit{padding:5px 4px;border-bottom:1px solid rgba(127,127,127,.15)}
@@ -134,6 +148,30 @@ function entryRow(root, e) {
   return h("div", {}, row, samples);
 }
 
+// 完成文の1行（題名を押すと、欄ごとの中身を表示）
+function promptRow(root, p) {
+  const detail = h("div", { class: "pb-detail", style: "display:none" });
+  const caret = h("span", { class: "pb-caret" }, "▸");
+  const nm = h("span", { class: "pb-name", title: p.name }); addHL(nm, p.name);
+  const row = h("div", { class: "pb-row" }, caret, "📄", nm,
+    h("button", { class: "pb-btn", title: "欄の構成ごと、gx Prompt Builder（まとめ）ノードに入れる", onclick: (ev) => { ev.stopPropagation(); loadPrompt(root, p); } }, "呼び出す"));
+  row.addEventListener("click", () => {
+    const show = detail.style.display === "none";
+    detail.style.display = show ? "block" : "none"; caret.textContent = show ? "▾" : "▸";
+    if (!show || detail.childNodes.length) return;
+    for (const s of p.sections) {
+      const sec = h("div", { class: "pb-sec" + (s.neg ? " neg" : "") }, h("span", { class: "pb-secname" }, s.name));
+      s.items.forEach((it, i) => {
+        const t = richText(it.text); t.className = it.on === false ? "pb-off" : "";
+        if (i) sec.append(", ");
+        sec.append(t);
+      });
+      detail.append(sec);
+    }
+  });
+  return h("div", { class: "pb-prompt" }, row, detail);
+}
+
 // ---------- 木構造 ----------
 function groupRow(root, file, path, name, count, isWildcard, leaf) {
   const k = keyOf(file.id, path);
@@ -178,8 +216,9 @@ async function fillNode(root, file, path, kids, isWildcard) {
   if (r.error) { kids.append(h("div", { class: "pb-err" }, r.error)); return; }
   if (r.warning) kids.append(h("div", { class: "pb-warn" }, r.warning));
   for (const g of r.groups) kids.append(groupRow(root, file, [...path, g.name], g.name, g.count, isWildcard, g.leaf));
+  for (const p of r.prompts || []) kids.append(promptRow(root, p));
   for (const e of r.entries) kids.append(entryRow(root, e));
-  if (!r.groups.length && !r.entries.length) kids.append(h("div", { class: "pb-warn" }, "（空です）"));
+  if (!r.groups.length && !r.entries.length && !r.prompts?.length) kids.append(h("div", { class: "pb-warn" }, "（空です）"));
 }
 
 async function renderTree(root, body) {
@@ -201,15 +240,16 @@ async function renderTree(root, body) {
 function buildHitTree(hits) {
   const files = new Map();
   for (const hit of hits) {
-    if (!files.has(hit.file)) files.set(hit.file, { name: hit.fileName, wildcard: hit.wildcard, kids: new Map(), entries: [], count: 0 });
+    if (!files.has(hit.file)) files.set(hit.file, { name: hit.fileName, wildcard: hit.wildcard, kids: new Map(), entries: [], prompts: [], count: 0 });
     let node = files.get(hit.file);
     node.count++;
     const segs = hit.path;
     for (const seg of segs) {
-      if (!node.kids.has(seg)) node.kids.set(seg, { name: seg, kids: new Map(), entries: [], count: 0, matched: false });
+      if (!node.kids.has(seg)) node.kids.set(seg, { name: seg, kids: new Map(), entries: [], prompts: [], count: 0, matched: false });
       node = node.kids.get(seg); node.count++;
     }
     if (hit.kind === "group") { node.matched = true; node.total = hit.count; node.leaf = hit.leaf; }
+    else if (hit.kind === "prompt") node.prompts.push({ name: hit.text, sections: hit.sections });
     else node.entries.push({ label: hit.label, value: hit.text });
   }
   return files;
@@ -239,8 +279,9 @@ function hitGroup(root, fid, wildcard, path, node) {
   const fillHits = () => {
     kids.innerHTML = "";
     for (const [seg, child] of node.kids) kids.append(hitGroup(root, fid, wildcard, [...path, seg], child));
+    for (const p of node.prompts) kids.append(promptRow(root, p));
     for (const e of node.entries) kids.append(entryRow(root, e));
-    if (!node.kids.size && !node.entries.length) kids.append(h("div", { class: "pb-warn" }, "（分類名が一致。「全部」で中身を表示）"));
+    if (!node.kids.size && !node.entries.length && !node.prompts.length) kids.append(h("div", { class: "pb-warn" }, "（分類名が一致。「全部」で中身を表示）"));
   };
   fillHits();
   row.addEventListener("click", () => {
@@ -259,7 +300,7 @@ async function renderSearch(root, body, q) {
   body.append(h("div", { class: "pb-rootlabel" }, `${r.hits.length}件${r.hits.length >= LIMIT ? `（多いので${LIMIT}件まで）` : ""}`));
   const tree = buildHitTree(r.hits);
   for (const [fid, f] of tree) {
-    const fnode = { name: f.name.replace(/\.(ya?ml|txt)$/i, ""), kids: f.kids, entries: f.entries, count: f.count };
+    const fnode = { name: f.name.replace(/\.(ya?ml|txt)$/i, ""), kids: f.kids, entries: f.entries, prompts: f.prompts, count: f.count };
     body.append(hitGroup(root, fid, f.wildcard, [], fnode));
   }
 }

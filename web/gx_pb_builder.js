@@ -61,6 +61,14 @@ function multiWidget(node, inputName) {
     const up = upstreamText(node, neg ? "negative_in" : "positive_in", depth);
     return joinParts([up || "", own(neg)]);
   };
+  // 完成文を欄の構成ごと入れる（中身があるときは、消えることを確認する）
+  node._pbLoad = (sections) => {
+    if (state.sections.some((s) => s.items.length) && !confirm("今の欄の中身は消えて、選んだ完成文に置き換わります。よろしいですか？")) return false;
+    // 元のデータと切り離すため、写しを作って入れる
+    state.sections = JSON.parse(JSON.stringify(sections));
+    build(); boxes[0]?._makeTarget(); notifyChanged(node);
+    return true;
+  };
   node._pbRefresh = () => { boxes.forEach((b) => b._render()); prev.refresh(); fit.schedule(); };
 
   const widget = node.addDOMWidget(inputName, "GXPB_SECTIONS", wrap, {

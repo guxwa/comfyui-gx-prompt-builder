@@ -15,6 +15,8 @@ A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sid
   - 行：その文をそのまま追加（固定）
   - ワイルドカードの分類：`__ファイル/分類__` を追加（毎回ランダム）
 
+- 完成文（Prompts）：欄の構成ごと保存したプロンプトを一覧し、「呼び出す」で gx Prompt Builder（まとめ）に復元
+
 ### ノード（追加メニュー：gx / Prompt Builder）
 | ノード | 内容 | 出力 |
 |---|---|---|
@@ -47,9 +49,25 @@ ComfyUI を再起動してください。
 | `roots[].label` | サイドバーに出す名前 |
 | `roots[].path` | フォルダの場所（相対パスはこのノードのフォルダから見た場所） |
 | `roots[].wildcard` | `true` にすると、ワイルドカード（`__名前__`）として扱う |
+| `roots[].prompts` | `true` にすると、完成文の置き場として扱う（フォルダが無ければ作る） |
 | `presets_dir` | プリセットの保存先（省略時はこのノードの `presets` フォルダ） |
 
 対応ファイル：`.yaml` / `.yml`（何階層でも可。`表示名: 値` の形も可）、`.txt`（1行1項目）
+
+### 完成文の書き方 / Finished prompts
+```yaml
+分類:            # 何階層でも可
+  題名:
+    sections:
+    - name: 主体
+      items:
+      - 1boy, black hair
+      - {text: glasses, on: false}   # オフの項目
+    - name: ネガティブ
+      neg: true
+      items:
+      - lowres
+```
 
 ## ライセンス / License
 MIT

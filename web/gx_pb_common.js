@@ -79,6 +79,20 @@ PB.addToTarget = (text) => {
   return true;
 };
 
+// ---------- 完成文の呼び出し ----------
+// 送り先の欄があるまとめノードに入れる。なければ、1つだけ置いてあるまとめノードに入れる
+// 戻り値："ok"=入れた / "cancel"=やめた / "none"=ノードがない / "many"=複数あって決められない
+PB.loadPrompt = (sections) => {
+  const t = PB.target;
+  let node = t?.node?._pbLoad && t.el.isConnected && app.graph.getNodeById(t.node.id) === t.node ? t.node : null;
+  if (!node) {
+    const all = (app.graph?._nodes || []).filter((n) => n._pbLoad);
+    if (all.length !== 1) return all.length ? "many" : "none";
+    node = all[0];
+  }
+  return node._pbLoad(sections) ? "ok" : "cancel";
+};
+
 // ---------- 変更の通知(リアルタイムプレビュー用) ----------
 PB.refreshAll = () => {
   for (const n of app.graph?._nodes || []) if (NODE_TYPES.includes(n.type)) n._pbRefresh?.();
@@ -263,6 +277,7 @@ export function sectionBox(node, sec, opts = {}) {
   box.addEventListener("pointerdown", makeTarget);
   render();
   box._render = render;
+  box._makeTarget = makeTarget;
   return box;
 }
 
