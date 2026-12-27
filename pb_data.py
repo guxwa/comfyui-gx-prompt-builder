@@ -241,6 +241,13 @@ def get_node(fid, path):
     res["warning"] = c["warning"]
     for p in res["prompts"]:  # 自作分は、画面から削除できる
         p.update(path=path, mine=is_mine(f["path"]))
+    kind = own_kind(f["path"])
+    if kind == "tag":
+        for e in res["entries"]:
+            e.update(path=path, mine=True)
+    elif kind == "wildcard":
+        for g in res["groups"]:
+            g["mine"] = g["leaf"]
     return res
 
 
@@ -270,6 +277,7 @@ def search(q, limit=200):
         c = get_file(f["path"])
         if c["data"] is None:
             continue
+        own = own_kind(f["path"])
 
         def walk(node, path):
             if len(hits) >= limit:
@@ -283,16 +291,17 @@ def search(q, limit=200):
                         body = " ".join([str(k)] + [s["name"] for s in secs] + [i["text"] for s in secs for i in s["items"]])
                         if match(body):
                             hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
-                                         "kind": "prompt", "text": str(k), "sections": secs, "mine": is_mine(f["path"])})
+                                         "kind": "prompt", "text": str(k), "sections": secs, "mine": own == "prompt"})
                     elif isinstance(v, (dict, list)):
                         if match(str(k)):
                             hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": p,
                                          "kind": "group", "text": str(k), "count": _count(v),
+                                         "mine": own == "wildcard" and isinstance(v, list),
                                          "leaf": isinstance(v, list) or _is_leaf_dict(v)})
                         walk(v, p)
                     elif match(str(k)) or match(_to_text(v)):
                         hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
-                                     "kind": "entry", "label": str(k), "text": _to_text(v)})
+                                     "kind": "entry", "label": str(k), "text": _to_text(v), "mine": own == "tag"})
                     if len(hits) >= limit:
                         return
             else:
@@ -300,7 +309,8 @@ def search(q, limit=200):
                 for e in d["entries"]:
                     if match(e["label"]) or match(e["value"]):
                         hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
-                                     "kind": "entry", "label": e["label"], "text": e["value"]})
+                                     "kind": "entry", "label": e["label"], "text": e["value"],
+                                     "mine": own == "tag" and bool(e["label"])})
                         if len(hits) >= limit:
                             return
 
@@ -436,37 +446,56 @@ def preset_delete(name):
         _presets_write(data)
 
 
-# ---------- 完成文の保存・削除(自作分のファイルだけを書き換える) ----------
-MY_PROMPTS = "my-prompts.yaml"
+# ---------- 自作分の保存・削除(専用のファイルだけを書き換える) ----------
+# 種類ごとの保存先ファイル名と、置き場(settings.json の roots)の選び方
+OWN = {
+    "prompt": ("my-prompts.yaml", lambda r: r.get("prompts")),
+    "tag": ("gx-tags.yaml", lambda r: not r.get("prompts") and not r.get("wildcard")),
+    "wildcard": ("gx-wildcards.yaml", lambda r: r.get("wildcard")),
+}
+WILD_TOP = "GX"  # 自作ワイルドカードの呼び出し名の先頭(__GX/分類/名前__)
 NO_CATEGORY = "未分類"
-_HEADER = "# gx Prompt Builder で保存した完成文です。保存・削除のたびに書き直されるため、コメントは残りません。\n"
+_HEADER = "# gx Prompt Builder で保存したファイルです。保存・削除のたびに書き直されるため、コメントは残りません。\n"
 _write_lock = threading.Lock()
 
 
-def _my_prompts_path():
-    """自作の完成文を保存するファイル。設定に置き場が無ければ None"""
+def _own_path(kind):
+    """自作分を保存するファイル。設定に置き場が無ければエラーにする"""
+    name, cond = OWN[kind]
     for r in load_settings().get("roots", []):
-        if r.get("prompts") and r.get("path"):
-            return os.path.join(r["path"], MY_PROMPTS)
+        if r.get("path") and cond(r):
+            return os.path.join(r["path"], name)
+    raise ValueError("settings.json に、保存先のフォルダがありません")
+
+
+def own_kind(path):
+    """自作分のファイルなら、その種類を返す(それ以外は None)"""
+    p = os.path.normcase(os.path.abspath(path))
+    for kind in OWN:
+        try:
+            if os.path.normcase(os.path.abspath(_own_path(kind))) == p:
+                return kind
+        except ValueError:
+            pass
     return None
 
 
 def is_mine(path):
-    p = _my_prompts_path()
-    return bool(p) and os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(p))
+    return own_kind(path) == "prompt"
 
 
 def _my_load(path):
     """自作ファイルを読む。壊れているときは、上書きで消さないようエラーにする"""
+    fn = os.path.basename(path)
     if not os.path.exists(path):
         return {}
     data, err, _warn = _parse_file(path)
     if err:
-        raise ValueError(f"{MY_PROMPTS} を読めないため、中止しました：{err}")
+        raise ValueError(f"{fn} を読めないため、中止しました：{err}")
     if data is None:
         return {}
     if not isinstance(data, dict):
-        raise ValueError(f"{MY_PROMPTS} の形が違うため、中止しました")
+        raise ValueError(f"{fn} の形が違うため、中止しました")
     return data
 
 
@@ -486,50 +515,87 @@ def _find_key(d, name):
     return next((k for k in d if str(k) == name), None)
 
 
-def my_categories():
-    path = _my_prompts_path()
-    if not path:
-        return []
-    return [str(k) for k, v in _my_load(path).items() if isinstance(v, dict) and not is_prompt(v)]
+def _is_kind(kind, v):
+    """保存した中身が、その種類のものかどうか"""
+    if kind == "prompt":
+        return is_prompt(v)
+    if kind == "wildcard":
+        return isinstance(v, list)
+    return not isinstance(v, (dict, list))
 
 
-def my_prompt_save(name, category, sections, overwrite=False):
-    path = _my_prompts_path()
-    if not path:
-        raise ValueError('settings.json に、完成文の置き場（"prompts": true）がありません')
+def _wild_name(s):
+    """ワイルドカードの呼び出し名に使える形にする(空白は _ にする)"""
+    s = re.sub(r"_{2,}", "_", re.sub(r"\s+", "_", s)).strip("_")
+    bad = re.search(r"[/\\\\{}|,<>]", s)
+    if bad:
+        raise ValueError(f"ワイルドカードの名前と分類に「{bad.group(0)}」は使えません")
+    return s
+
+
+def own_categories(kind):
+    data = _my_load(_own_path(kind))
+    if kind == "wildcard":
+        data = data.get(WILD_TOP) or {}
+    return [str(k) for k, v in data.items() if isinstance(v, dict) and not is_prompt(v)]
+
+
+def own_save(kind, name, category, value, overwrite=False):
+    """自作分を保存する。同じ名前があり、上書きの指定が無ければ {"exists": True} を返す"""
+    path = _own_path(kind)
     name = str(name or "").strip()
-    category = str(category or "").strip() or NO_CATEGORY
+    category = str(category or "").strip()
+    if kind == "wildcard":
+        name, category = _wild_name(name), _wild_name(category)
+    category = category or NO_CATEGORY
     if not name:
         raise ValueError("名前がありません")
-    body = {"sections": sections}
-    if not is_prompt(body):
+    if kind == "prompt":
+        if not is_prompt({"sections": value}):
+            raise ValueError("保存する中身がありません")
+        secs = []
+        for s in prompt_sections({"sections": value}):
+            # オンの項目は文だけ、オフの項目は印を付けて書く
+            items = [i["text"] if i["on"] else {"text": i["text"], "on": False} for i in s["items"] if i["text"].strip()]
+            secs.append({"name": s["name"], **({"neg": True} if s["neg"] else {}), "items": items})
+        value = {"sections": secs}
+    elif kind == "wildcard":
+        value = [str(t).strip() for t in value or [] if str(t).strip()]
+        ref = f"__{WILD_TOP}/{category}/{name}__"
+        if any(ref.lower() in t.lower() for t in value):
+            raise ValueError(f"自分自身（{ref}）が中に入っているため、保存できません")
+    else:
+        value = str(value or "").strip()
+    if not value:
         raise ValueError("保存する中身がありません")
-    out = []
-    for s in prompt_sections(body):
-        # オンの項目は文だけ、オフの項目は印を付けて書く
-        items = [i["text"] if i["on"] else {"text": i["text"], "on": False} for i in s["items"] if i["text"].strip()]
-        out.append({"name": s["name"], **({"neg": True} if s["neg"] else {}), "items": items})
     with _write_lock:
+        created = not os.path.exists(path)
         data = _my_load(path)
-        ck = _find_key(data, category)
-        group = data.setdefault(category, {}) if ck is None else data[ck]
+        top = data
+        if kind == "wildcard":
+            if not isinstance(data.get(WILD_TOP), dict):
+                data[WILD_TOP] = {}
+            top = data[WILD_TOP]
+        ck = _find_key(top, category)
+        group = top.setdefault(category, {}) if ck is None else top[ck]
         if not isinstance(group, dict) or is_prompt(group):
             raise ValueError(f"「{category}」は分類として使えません")
         nk = _find_key(group, name)
         if nk is not None:
-            if not is_prompt(group[nk]):
+            if not _is_kind(kind, group[nk]):
                 raise ValueError(f"「{name}」は、すでに分類の名前として使われています")
             if not overwrite:
-                return {"exists": True}
-        group[name if nk is None else nk] = {"sections": out}
+                return {"exists": True, "name": name, "category": category}
+        group[name if nk is None else nk] = value
         _my_write(path, data)
-    return {"ok": True, "category": category}
+    out = {"ok": True, "name": name, "category": category, "created": created}
+    if kind == "wildcard":
+        out["ref"] = ref
+    return out
 
 
-def my_prompt_delete(path_list, name):
-    path = _my_prompts_path()
-    if not path:
-        raise ValueError("完成文の置き場がありません")
+def own_delete(kind, path_list, name):
+    path = _own_path(kind)
     with _write_lock:
         data = _my_load(path)
         node, parents = data, []
@@ -540,8 +606,8 @@ def my_prompt_delete(path_list, name):
             parents.append((node, k))
             node = node[k]
         k = _find_key(node, name) if isinstance(node, dict) else None
-        if k is None or not is_prompt(node[k]):
-            raise ValueError("完成文が見つかりません")
+        if k is None or not _is_kind(kind, node[k]):
+            raise ValueError("削除するものが見つかりません")
         del node[k]
         # 空になった分類も消す
         for parent, key in reversed(parents):

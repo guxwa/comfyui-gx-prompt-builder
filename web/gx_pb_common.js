@@ -41,6 +41,7 @@ const CSS = `
 .pbs-text:focus{background:rgba(127,127,127,.18)}
 .pbs-text.ref{color:#c4a7ff}
 .pbs-del{cursor:pointer;opacity:.5}.pbs-del:hover{opacity:1;color:#f88}
+.pbs-star{cursor:pointer;opacity:.5}.pbs-star:hover{opacity:1;color:#fc6}
 .pbs-empty{opacity:.45;padding:4px;text-align:center}
 .pbs-foot{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:4px 6px;border:1px solid rgba(127,127,127,.35);border-radius:6px;flex:none}
 .pbs-foot .lbl{opacity:.7}
@@ -55,6 +56,10 @@ const CSS = `
 .pbs-pop{position:fixed;z-index:10000;background:var(--comfy-menu-bg,#222);border:1px solid var(--border-color,#555);border-radius:6px;padding:6px;max-height:320px;overflow:auto;min-width:240px;font-size:12px;color:var(--fg-color,#ddd);box-shadow:0 4px 16px rgba(0,0,0,.5)}
 .pbs-pop .row{display:flex;gap:4px;align-items:center;padding:3px 0;border-bottom:1px solid rgba(127,127,127,.2)}
 .pbs-pop .row span{flex:1}
+.pbs-pop .note{max-width:340px;padding:4px 0;opacity:.7;word-break:break-word;max-height:80px;overflow:auto}
+.pbs-pop .pick{cursor:pointer;padding:6px;margin-top:4px;border-radius:4px;border:1px solid var(--border-color,#555);max-width:340px}
+.pbs-pop .pick:hover{background:rgba(127,127,127,.2)}
+.pbs-pop .pick div{opacity:.7;font-size:11px;margin-top:2px}
 .pbs-pop label{width:32px;flex:none}
 .pbs-input{flex:1;min-width:170px;padding:3px 6px;border-radius:4px;border:1px solid var(--border-color,#555);background:var(--comfy-input-bg,#222);color:inherit;font-size:12px}
 `;
@@ -246,36 +251,48 @@ async function openPresetMenu(anchor, onLoad) {
   }
 }
 
-// ---------- 完成文として保存 ----------
+// ---------- 名前と分類を付けて保存する小窓（完成文・タグ・ワイルドカード共通） ----------
 const postJSON = async (url, body) => (await api.fetchApi(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+const KIND_LABEL = { prompt: "完成文", tag: "タグ", wildcard: "ワイルドカード" };
 
-// meta: 前に呼び出した・保存した {name, category}（同じ名前で更新しやすいよう、最初から入れておく）
-export async function openSavePrompt(anchor, sections, meta, onSaved) {
-  closePops();
-  if (!sections.some((s) => s.items.some((i) => i.text.trim()))) { notify("保存する中身がありません", "warn"); return; }
+function placePop(pop, anchor) {
   const r = anchor.getBoundingClientRect();
+  document.body.append(pop);
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + "px";
+  pop.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - pop.offsetHeight - 8)) + "px";
+}
+
+// o: {kind, value, name, category, example, note, onSaved}
+async function openSaveForm(anchor, o) {
+  closePops();
+  const label = KIND_LABEL[o.kind];
   const field = (value, placeholder) => h("input", { class: "pbs-input", value: value || "", placeholder });
-  const name = field(meta?.name, "例：窓辺の男性"), cat = field(meta?.category, "空欄なら「未分類」");
+  const name = field(o.name, `例：${o.example}`), cat = field(o.category, "空欄なら「未分類」");
   const sel = h("select", { class: "pbs-btn", title: "今ある分類から選ぶ" }, h("option", { value: "" }, "今ある分類…"));
   sel.addEventListener("change", () => { if (sel.value) cat.value = sel.value; sel.value = ""; });
   const save = h("button", { class: "pbs-btn" }, "保存");
   const pop = h("div", { class: "pbs-pop" },
-    h("div", { class: "row" }, h("b", {}, "完成文として保存")),
+    h("div", { class: "row" }, h("b", {}, `${label}として保存`)),
+    o.note ? h("div", { class: "note" }, o.note) : null,
     h("div", { class: "row" }, h("label", {}, "名前"), name),
     h("div", { class: "row" }, h("label", {}, "分類"), cat, sel),
     h("div", { class: "row", style: "justify-content:flex-end" }, h("button", { class: "pbs-btn", onclick: closePops }, "やめる"), save));
   const run = async () => {
-    const body = { name: name.value.trim(), category: cat.value.trim(), sections };
+    if (save.disabled) return; // 二重に保存しない
+    const body = { kind: o.kind, name: name.value.trim(), category: cat.value.trim(), value: o.value };
     if (!body.name) { notify("名前を入力してください", "warn"); name.focus(); return; }
     save.disabled = true;
     try {
-      let res = await postJSON("/gx_prompt_builder/prompt", body);
+      let res = await postJSON("/gx_prompt_builder/own_save", body);
       if (res.exists) {
-        if (!(await askOverPop(pop, "完成文の上書き", "同じ名前の完成文があります。上書きしますか？（前の内容は残りません）", "overwrite", [body.name]))) return;
-        res = await postJSON("/gx_prompt_builder/prompt", { ...body, overwrite: true });
+        if (!(await askOverPop(pop, `${label}の上書き`, `同じ名前の${label}があります。上書きしますか？（前の内容は残りません）`, "overwrite", [`${res.category} / ${res.name}`]))) return;
+        res = await postJSON("/gx_prompt_builder/own_save", { ...body, overwrite: true });
       }
       if (!res.ok) { notify(`保存できませんでした：${res.error || "原因不明"}`, "error"); return; }
-      closePops(); onSaved({ name: body.name, category: res.category }); notify(`保存しました：${body.name}`); PB.promptsChanged?.();
+      closePops(); o.onSaved?.(res); notify(`${label}を保存しました：${res.ref || res.name}`);
+      // 新しいファイルは、LoRA Managerで有効にするまで展開されない
+      if (o.kind === "wildcard" && res.created) notify("最初の1回だけ、LoRA Managerのワイルドカード一覧を更新し、gx-wildcards を有効にしてください", "warn");
+      PB.promptsChanged?.();
     } catch (e) { notify(`保存できませんでした：${e.message}`, "error"); } finally { save.disabled = false; }
   };
   save.addEventListener("click", run);
@@ -285,12 +302,39 @@ export async function openSavePrompt(anchor, sections, meta, onSaved) {
     if (e.key === "Escape") closePops();
     if (e.key === "Enter" && !e.isComposing && (e.target === name || e.target === cat)) run();
   });
-  document.body.append(pop);
-  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + "px";
-  pop.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - pop.offsetHeight - 8)) + "px";
+  placePop(pop, anchor);
   name.focus(); name.select();
-  const list = await (await api.fetchApi("/gx_prompt_builder/prompt_categories")).json();
+  const list = await (await api.fetchApi(`/gx_prompt_builder/own_categories?kind=${o.kind}`)).json();
   for (const c of list.categories || []) sel.append(h("option", { value: c }, c));
+}
+
+// meta: 前に呼び出した・保存した {name, category}（同じ名前で更新しやすいよう、最初から入れておく）
+export function openSavePrompt(anchor, sections, meta, onSaved) {
+  if (!sections.some((s) => s.items.some((i) => i.text.trim()))) { notify("保存する中身がありません", "warn"); return; }
+  openSaveForm(anchor, { kind: "prompt", value: sections, name: meta?.name, category: meta?.category, example: "窓辺の男性", onSaved: (r) => onSaved({ name: r.name, category: r.category }) });
+}
+
+const lastCat = {}; // 種類ごとに、最後に使った分類を覚えておく（続けて保存しやすいように）
+function openSaveTag(anchor, text) {
+  if (!text.trim()) { notify("この行は空です", "warn"); return; }
+  openSaveForm(anchor, { kind: "tag", value: text, category: lastCat.tag, example: "青い光", note: text, onSaved: (r) => { lastCat.tag = r.category; } });
+}
+
+// 欄の「保存」：プリセットかワイルドカードかを選ぶ
+function openSaveMenu(anchor, sec) {
+  closePops();
+  const lines = sec.items.filter((x) => x.on !== false && x.text.trim()).map((x) => x.text);
+  const choice = (title, desc, run) => h("div", { class: "pick", onclick: run }, h("b", {}, title), h("div", {}, desc));
+  placePop(h("div", { class: "pbs-pop" }, h("div", { class: "row" }, h("b", {}, `「${sec.name || "欄"}」の保存方法`)),
+    choice("プリセット", "欄の中身をまとめて保存し、同じ組み合わせを使い回す", async () => {
+      closePops();
+      const n = await askText("プリセットとして保存", "プリセットの名前", sec.name || "");
+      if (n && n.trim()) await savePreset(n.trim(), sec.items);
+    }),
+    choice("ワイルドカード", `オンの${lines.length}行を候補にして、どれか1行をランダムで使う`, () => {
+      if (!lines.length) { closePops(); notify("オンの行がありません", "warn"); return; }
+      openSaveForm(anchor, { kind: "wildcard", value: lines, name: sec.name, category: lastCat.wildcard, example: "照明", note: `オンの${lines.length}行が候補になります。空白は _ に変わります`, onSaved: (r) => { lastCat.wildcard = r.category; } });
+    })), anchor);
 }
 
 // ---------- 欄(1つ分)の画面 ----------
@@ -326,6 +370,7 @@ export function sectionBox(node, sec, opts = {}) {
       cb.addEventListener("change", () => { it.on = cb.checked; changed(); });
       const row = h("div", { class: "pbs-item" + (it.on === false ? " off" : ""), draggable: "true" },
         h("span", { class: "pbs-grip", title: "ドラッグで並べ替え" }, "⋮⋮"), cb, txt,
+        h("span", { class: "pbs-star", title: "この行をタグとして保存", onclick: (e) => { e.stopPropagation(); openSaveTag(e.currentTarget, it.text); } }, "☆"),
         h("span", { class: "pbs-del", title: "削除", onclick: (e) => { e.stopPropagation(); sec.items.splice(i, 1); changed(); } }, "✕"));
       row.addEventListener("dragstart", (e) => { dragFrom = i; e.dataTransfer.setData("text/x-pbs-move", String(i)); e.dataTransfer.effectAllowed = "move"; e.stopPropagation(); });
       row.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); row.classList.add("drag-over"); });
@@ -353,7 +398,7 @@ export function sectionBox(node, sec, opts = {}) {
   const head = h("div", { class: "pbs-head" }, name, badge,
     h("button", { class: "pbs-btn", title: "自分で書いた文を追加", onclick: (e) => { e.stopPropagation(); add(""); setTimeout(() => list.querySelector(".pbs-item:last-child .pbs-text")?.focus(), 0); } }, "＋行"),
     h("button", { class: "pbs-btn", title: "全部オン／全部オフ", onclick: (e) => { e.stopPropagation(); const allOn = sec.items.every((x) => x.on !== false); sec.items.forEach((x) => (x.on = !allOn)); changed(); } }, "オン/オフ"),
-    h("button", { class: "pbs-btn", title: "この欄をプリセットとして保存", onclick: async (e) => { e.stopPropagation(); const n = await askText("プリセットとして保存", "プリセットの名前", sec.name || ""); if (n && n.trim()) await savePreset(n.trim(), sec.items); } }, "保存"),
+    h("button", { class: "pbs-btn", title: "この欄を、プリセットかワイルドカードとして保存", onclick: (e) => { e.stopPropagation(); openSaveMenu(e.currentTarget, sec); } }, "保存"),
     presetBtn,
     ...(opts.extraButtons || []));
   if (opts.hideName) name.style.display = "none", badge.style.flex = "1";

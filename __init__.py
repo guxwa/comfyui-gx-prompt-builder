@@ -80,31 +80,31 @@ async def pb_preset_delete(request):
     return _json({"ok": True})
 
 
-@routes.get("/gx_prompt_builder/prompt_categories")
-async def pb_prompt_categories(request):
-    # 自作の完成文の分類
+@routes.get("/gx_prompt_builder/own_categories")
+async def pb_own_categories(request):
+    # 自作分の分類（kind：prompt=完成文 / tag=タグ / wildcard=ワイルドカード）
     try:
-        return _json({"categories": pb_data.my_categories()})
+        return _json({"categories": pb_data.own_categories(request.query.get("kind", ""))})
     except Exception as e:
         return _json({"error": str(e), "categories": []})
 
 
-@routes.post("/gx_prompt_builder/prompt")
-async def pb_prompt_save(request):
-    # 完成文を保存する。同じ名前があれば {"exists": true} を返し、画面で確認する
+@routes.post("/gx_prompt_builder/own_save")
+async def pb_own_save(request):
+    # 自作分を保存する。同じ名前があれば {"exists": true} を返し、画面で確認する
     body = await request.json()
     try:
-        return _json(pb_data.my_prompt_save(body.get("name"), body.get("category"), body.get("sections"),
-                                            body.get("overwrite") is True))
+        return _json(pb_data.own_save(body.get("kind"), body.get("name"), body.get("category"), body.get("value"),
+                                      body.get("overwrite") is True))
     except Exception as e:
         return _json({"error": str(e)})
 
 
-@routes.post("/gx_prompt_builder/prompt_delete")
-async def pb_prompt_delete(request):
+@routes.post("/gx_prompt_builder/own_delete")
+async def pb_own_delete(request):
     body = await request.json()
     try:
-        pb_data.my_prompt_delete([str(p) for p in body.get("path", [])], str(body.get("name", "")))
+        pb_data.own_delete(body.get("kind"), [str(p) for p in body.get("path", [])], str(body.get("name", "")))
         return _json({"ok": True})
     except Exception as e:
         return _json({"error": str(e)})
