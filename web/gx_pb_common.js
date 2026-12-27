@@ -64,8 +64,28 @@ export const clean = (t) => (t || "").trim().replace(/^,+|,+$/g, "").trim();
 export const joinParts = (parts) => parts.map(clean).filter(Boolean).join(", ");
 export const itemsText = (items) => joinParts((items || []).filter((x) => x.on !== false).map((x) => x.text));
 
-// ---------- 送り先 ----------
 const PB = (window.GxPromptBuilder = window.GxPromptBuilder || {});
+
+// ---------- 確認・入力・お知らせ（ComfyUI標準のもの。無い版ではブラウザ標準で代用） ----------
+// type："overwrite"=上書きボタン / "delete"=削除ボタン
+export async function askConfirm(title, message, type, items) {
+  const d = app.extensionManager?.dialog;
+  if (!d?.confirm) return confirm([message, ...(items || [])].join("\n"));
+  return (await d.confirm({ title, message, type, itemList: items })) === true;
+}
+export async function askText(title, message, value) {
+  const d = app.extensionManager?.dialog;
+  return d?.prompt ? d.prompt({ title, message, defaultValue: value }) : prompt(message, value);
+}
+// severity："success" / "warn" / "error"
+export function notify(msg, severity = "success") {
+  const t = app.extensionManager?.toast;
+  if (t?.add) t.add({ severity, summary: "gx Prompt Builder", detail: msg, life: severity === "error" ? 8000 : 3000 });
+  else alert(msg);
+}
+Object.assign(PB, { askConfirm, notify });
+
+// ---------- 送り先 ----------
 PB.target = null;
 PB.setTarget = (t) => {
   // すでに送り先になっている欄なら何もしない（画面を作り直すと、クリックが効かなくなるため）
@@ -84,7 +104,7 @@ PB.addToTarget = (text) => {
 // ---------- 完成文の呼び出し ----------
 // 送り先の欄があるまとめノードに入れる。なければ、1つだけ置いてあるまとめノードに入れる
 // 戻り値："ok"=入れた / "cancel"=やめた / "none"=ノードがない / "many"=複数あって決められない
-PB.loadPrompt = (sections, meta) => {
+PB.loadPrompt = async (sections, meta) => {
   const t = PB.target;
   let node = t?.node?._pbLoad && t.el.isConnected && app.graph.getNodeById(t.node.id) === t.node ? t.node : null;
   if (!node) {
@@ -92,7 +112,7 @@ PB.loadPrompt = (sections, meta) => {
     if (all.length !== 1) return all.length ? "many" : "none";
     node = all[0];
   }
-  return node._pbLoad(sections, meta) ? "ok" : "cancel";
+  return (await node._pbLoad(sections, meta)) ? "ok" : "cancel";
 };
 
 // ---------- 変更の通知(リアルタイムプレビュー用) ----------
@@ -192,7 +212,13 @@ async function presetSave(name, items) { await api.fetchApi("/gx_prompt_builder/
 async function presetDelete(name) { await api.fetchApi("/gx_prompt_builder/preset_delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }); }
 
 function closePops() { document.querySelectorAll(".pbs-pop").forEach((p) => p.remove()); }
-document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.(".pbs-pop")) closePops(); }, true);
+document.addEventListener("pointerdown", (e) => { // 確認ダイアログを押したときは、入力途中の小窓を閉じない
+  if (!e.target.closest?.(".pbs-pop, [role=dialog], [role=alertdialog], .p-dialog-mask") && !PB._asking) closePops(); }, true);
+// 小窓が確認ダイアログの上に重ならないよう、確認中は隠す
+async function askOverPop(pop, ...args) {
+  PB._asking = true; pop.style.visibility = "hidden";
+  try { return await askConfirm(...args); } finally { PB._asking = false; pop.style.visibility = ""; }
+}
 
 async function openPresetMenu(anchor, onLoad) {
   closePops();
@@ -207,7 +233,7 @@ async function openPresetMenu(anchor, onLoad) {
     pop.append(h("div", { class: "row" }, h("span", { title: p.preview }, `${p.name}（${p.count}）`),
       h("button", { class: "pbs-btn", onclick: async () => { onLoad(await presetGet(p.name), "replace"); closePops(); } }, "置き換え"),
       h("button", { class: "pbs-btn", onclick: async () => { onLoad(await presetGet(p.name), "append"); closePops(); } }, "追加"),
-      h("button", { class: "pbs-btn", title: "このプリセットを削除", onclick: async () => { if (confirm(`プリセット「${p.name}」を削除しますか？`)) { await presetDelete(p.name); openPresetMenu(anchor, onLoad); } } }, "✕")));
+      h("button", { class: "pbs-btn", title: "このプリセットを削除", onclick: async () => { if (await askOverPop(pop, "プリセットの削除", "このプリセットを削除しますか？（元に戻せません）", "delete", [p.name])) { await presetDelete(p.name); openPresetMenu(anchor, onLoad); } } }, "✕")));
   }
 }
 
@@ -217,7 +243,7 @@ const postJSON = async (url, body) => (await api.fetchApi(url, { method: "POST",
 // meta: 前に呼び出した・保存した {name, category}（同じ名前で更新しやすいよう、最初から入れておく）
 export async function openSavePrompt(anchor, sections, meta, onSaved) {
   closePops();
-  if (!sections.some((s) => s.items.some((i) => i.text.trim()))) { alert("保存する中身がありません"); return; }
+  if (!sections.some((s) => s.items.some((i) => i.text.trim()))) { notify("保存する中身がありません", "warn"); return; }
   const r = anchor.getBoundingClientRect();
   const field = (value, placeholder) => h("input", { class: "pbs-input", value: value || "", placeholder });
   const name = field(meta?.name, "例：窓辺の男性"), cat = field(meta?.category, "空欄なら「未分類」");
@@ -231,17 +257,17 @@ export async function openSavePrompt(anchor, sections, meta, onSaved) {
     h("div", { class: "row", style: "justify-content:flex-end" }, h("button", { class: "pbs-btn", onclick: closePops }, "やめる"), save));
   const run = async () => {
     const body = { name: name.value.trim(), category: cat.value.trim(), sections };
-    if (!body.name) { alert("名前を入力してください"); name.focus(); return; }
+    if (!body.name) { notify("名前を入力してください", "warn"); name.focus(); return; }
     save.disabled = true;
     try {
       let res = await postJSON("/gx_prompt_builder/prompt", body);
       if (res.exists) {
-        if (!confirm(`「${body.name}」はすでにあります。上書きしますか？（前の内容は残りません）`)) return;
+        if (!(await askOverPop(pop, "完成文の上書き", "同じ名前の完成文があります。上書きしますか？（前の内容は残りません）", "overwrite", [body.name]))) return;
         res = await postJSON("/gx_prompt_builder/prompt", { ...body, overwrite: true });
       }
-      if (!res.ok) { alert(`保存できませんでした：${res.error || "原因不明"}`); return; }
-      closePops(); onSaved({ name: body.name, category: res.category }); PB.promptsChanged?.(`保存しました：${body.name}`);
-    } catch (e) { alert(`保存できませんでした：${e.message}`); } finally { save.disabled = false; }
+      if (!res.ok) { notify(`保存できませんでした：${res.error || "原因不明"}`, "error"); return; }
+      closePops(); onSaved({ name: body.name, category: res.category }); notify(`保存しました：${body.name}`); PB.promptsChanged?.();
+    } catch (e) { notify(`保存できませんでした：${e.message}`, "error"); } finally { save.disabled = false; }
   };
   save.addEventListener("click", run);
   // 入力中の文字で、ComfyUIのショートカットが動かないようにする（日本語変換中のEnterでは保存しない）
@@ -318,7 +344,7 @@ export function sectionBox(node, sec, opts = {}) {
   const head = h("div", { class: "pbs-head" }, name, badge,
     h("button", { class: "pbs-btn", title: "自分で書いた文を追加", onclick: (e) => { e.stopPropagation(); add(""); setTimeout(() => list.querySelector(".pbs-item:last-child .pbs-text")?.focus(), 0); } }, "＋行"),
     h("button", { class: "pbs-btn", title: "全部オン／全部オフ", onclick: (e) => { e.stopPropagation(); const allOn = sec.items.every((x) => x.on !== false); sec.items.forEach((x) => (x.on = !allOn)); changed(); } }, "オン/オフ"),
-    h("button", { class: "pbs-btn", title: "この欄をプリセットとして保存", onclick: async (e) => { e.stopPropagation(); const n = prompt("プリセットの名前", sec.name || ""); if (n && n.trim()) { await presetSave(n.trim(), sec.items); alert(`「${n.trim()}」を保存しました`); } } }, "保存"),
+    h("button", { class: "pbs-btn", title: "この欄をプリセットとして保存", onclick: async (e) => { e.stopPropagation(); const n = await askText("プリセットとして保存", "プリセットの名前", sec.name || ""); if (n && n.trim()) { await presetSave(n.trim(), sec.items); notify(`保存しました：${n.trim()}`); } } }, "保存"),
     presetBtn,
     ...(opts.extraButtons || []));
   if (opts.hideName) name.style.display = "none", badge.style.flex = "1";

@@ -46,18 +46,19 @@ function addTo(root, text) {
 }
 
 // 完成文を、gx Prompt Builder（まとめ）ノードに欄ごと呼び出す
-function loadPrompt(root, p) {
-  const r = window.GxPromptBuilder?.loadPrompt?.(p.sections, { name: p.name, category: p.mine ? p.path?.[0] : "" }) || "none";
+async function loadPrompt(root, p) {
+  const r = (await window.GxPromptBuilder?.loadPrompt?.(p.sections, { name: p.name, category: p.mine ? p.path?.[0] : "" })) || "none";
   if (r === "ok") toast(root, `呼び出しました：${p.name}`);
   else if (r === "none") toast(root, "gx Prompt Builder（まとめ）ノードがありません。先にノードを置いてください");
   else if (r === "many") toast(root, "まとめノードが複数あります。入れたいノードの欄を1回クリックしてください");
 }
 
 async function deletePrompt(root, p) {
-  if (!confirm(`完成文「${p.name}」を削除しますか？（元に戻せません）`)) return;
+  const PB = window.GxPromptBuilder;
+  if (!(await PB.askConfirm("完成文の削除", "この完成文を削除しますか？（元に戻せません）", "delete", [p.name]))) return;
   const r = await getJSON("/gx_prompt_builder/prompt_delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p.path, name: p.name }) });
-  if (r.ok) window.GxPromptBuilder?.promptsChanged?.(`削除しました：${p.name}`);
-  else toast(root, `削除できませんでした：${r.error || "原因不明"}`);
+  if (r.ok) { PB.notify(`削除しました：${p.name}`); PB.promptsChanged?.(); }
+  else PB.notify(`削除できませんでした：${r.error || "原因不明"}`, "error");
 }
 
 // ---------- 見た目 ----------
@@ -342,10 +343,10 @@ app.registerExtension({
           body, h("div", { class: "pb-toast" }));
         el.append(root);
         // 完成文の保存・削除のあとに、見ていた位置のまま表示を新しくする
-        (window.GxPromptBuilder = window.GxPromptBuilder || {}).promptsChanged = async (msg) => {
+        (window.GxPromptBuilder = window.GxPromptBuilder || {}).promptsChanged = async () => {
           if (!root.isConnected) return;
           const top = body.scrollTop;
-          await show(); toast(root, msg);
+          await show();
           setTimeout(() => { body.scrollTop = top; }, 200);
         };
         renderTree(root, body);

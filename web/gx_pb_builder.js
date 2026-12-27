@@ -1,6 +1,6 @@
 // ComfyUI Prompt Builder - 欄をまとめた1ノード版(欄は＋で追加、名前は変更可、ネガティブ欄あり)
 import { app } from "../../scripts/app.js";
-import { h, sectionBox, previewBox, itemsText, upstreamText, joinParts, notifyChanged, autoFit, openSavePrompt } from "./gx_pb_common.js";
+import { h, sectionBox, previewBox, itemsText, upstreamText, joinParts, notifyChanged, autoFit, openSavePrompt, askConfirm } from "./gx_pb_common.js";
 
 // ひな形
 const TEMPLATES = {
@@ -24,7 +24,12 @@ function multiWidget(node, inputName) {
   }));
 
   const move = (i, d) => { const j = i + d; if (j < 0 || j >= state.sections.length) return; const [s] = state.sections.splice(i, 1); state.sections.splice(j, 0, s); build(); notifyChanged(node); };
-  const remove = (i) => { const s = state.sections[i]; if (s.items.length && !confirm(`欄「${s.name}」を削除しますか？（中の${s.items.length}件も消えます）`)) return; state.sections.splice(i, 1); build(); notifyChanged(node); };
+  const remove = async (i) => {
+    const s = state.sections[i];
+    if (s.items.length && !(await askConfirm("欄の削除", `この欄を削除しますか？（中の${s.items.length}件も消えます）`, "delete", [s.name]))) return;
+    const k = state.sections.indexOf(s); // 確認中に並びが変わっても、選んだ欄だけを消す
+    if (k < 0) return;
+    state.sections.splice(k, 1); build(); notifyChanged(node); };
   const addSection = (neg) => { state.sections.push({ name: neg ? "ネガティブ" : `欄${state.sections.length + 1}`, neg, items: [] }); build(); notifyChanged(node); };
 
   function build() {
@@ -44,11 +49,11 @@ function multiWidget(node, inputName) {
   }
   // 欄の追加は、いつも見える上の帯に置く
   const sel = h("select", { class: "pbs-btn", title: "ひな形で欄を作り直す" }, h("option", { value: "" }, "ひな形…"), ...Object.keys(TEMPLATES).map((k) => h("option", { value: k }, k)));
-  sel.addEventListener("change", () => {
-    if (!sel.value) return;
+  sel.addEventListener("change", async () => {
+    const key = sel.value; sel.value = "";
+    if (!key) return;
     const hasItems = state.sections.some((s) => s.items.length);
-    if (!hasItems || confirm("欄を作り直します。今の欄の中身は消えます。よろしいですか？")) { state.sections = fromTemplate(sel.value); build(); notifyChanged(node); }
-    sel.value = "";
+    if (!hasItems || await askConfirm("ひな形で作り直す", "欄を作り直します。今の欄の中身は消えます。よろしいですか？", "overwrite", [key])) { state.sections = fromTemplate(key); build(); notifyChanged(node); }
   });
   const toolbar = h("div", { class: "pbs-foot" }, h("span", { class: "lbl" }, "欄を追加："),
     h("button", { class: "pbs-btn", title: "ポジティブの欄を追加", onclick: () => addSection(false) }, "＋ポジ欄"),
@@ -64,8 +69,8 @@ function multiWidget(node, inputName) {
     return joinParts([up || "", own(neg)]);
   };
   // 完成文を欄の構成ごと入れる（中身があるときは、消えることを確認する）
-  node._pbLoad = (sections, m) => {
-    if (state.sections.some((s) => s.items.length) && !confirm("今の欄の中身は消えて、選んだ完成文に置き換わります。よろしいですか？")) return false;
+  node._pbLoad = async (sections, m) => {
+    if (state.sections.some((s) => s.items.length) && !(await askConfirm("完成文の呼び出し", "今の欄の中身は消えて、選んだ完成文に置き換わります。よろしいですか？", "overwrite", m?.name ? [m.name] : undefined))) return false;
     // 元のデータと切り離すため、写しを作って入れる
     state.sections = JSON.parse(JSON.stringify(sections));
     meta = m || null;
