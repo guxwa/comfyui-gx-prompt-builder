@@ -350,45 +350,53 @@ _REF = re.compile(r"__([^_\s][^\s]*?)__")
 _CHOICE = re.compile(r"\{([^{}]*)\}")
 
 
-def expand(text, rng=None, depth=0):
+_MULTI = re.compile(r"^\s*(?:(\d+)(?:-(\d+))?|-(\d+))\s*$")
+_WEIGHT = re.compile(r"^\s*(\d+(?:\.\d+)?)::(.*)$", re.S)
+_EXPAND_MAX = 100  # 入れ子の展開をくり返す上限(自分自身を呼ぶ書き方でも止まるように)
+
+
+def _pick_choice(body, rng):
+    """{a|b}、重み {2::a|b}、複数選び {1-3$$, $$a|b|c} の中身から選ぶ(LoRA Managerと同じ考え方)"""
+    opts = body.split("|")
+    count, sep = 1, " "
+    head = opts[0].split("$$")
+    m = _MULTI.match(head[0]) if len(head) > 1 else None
+    if m:
+        lo = int(m.group(1)) if m.group(1) else 1
+        hi = int(m.group(2) or m.group(3) or lo)
+        count = rng.randint(min(lo, hi), max(lo, hi))
+        if len(head) == 2:
+            opts[0] = head[1]
+        else:
+            sep, opts[0] = head[1], "$$".join(head[2:])
+    pool = []
+    for o in opts:
+        w = _WEIGHT.match(o)
+        pool.append((float(w.group(1)), w.group(2)) if w else (1.0, o))
+    out = []
+    for _ in range(max(1, min(count, len(pool)))):  # 同じものは2回選ばない
+        k = rng.choices(range(len(pool)), weights=[w for w, _ in pool])[0] if any(w > 0 for w, _ in pool) else 0
+        out.append(pool.pop(k)[1])
+    return sep.join(out)
+
+
+def expand(text, rng=None):
     """__名前__ と {a|b|2::c} を1回だけランダムに展開した例を返す"""
     rng = rng or random.Random()
-    if depth > 10:
-        return text
-    idx = _wildcard_index() if depth == 0 else expand._idx
-    expand._idx = idx
-
-    def pick_choice(m):
-        opts = m.group(1).split("|")
-        weighted = []
-        for o in opts:
-            mm = re.match(r"^\s*(\d+(?:\.\d+)?)::(.*)$", o, re.S)
-            weighted.append((float(mm.group(1)), mm.group(2)) if mm else (1.0, o))
-        total = sum(w for w, _ in weighted) or 1
-        r = rng.random() * total
-        for w, o in weighted:
-            r -= w
-            if r <= 0:
-                return o
-        return weighted[-1][1]
+    idx = _wildcard_index()
 
     def pick_ref(m):
         name = m.group(1)
         cands = idx.get(name)
         if cands is None:  # 短い名前:末尾が一致するものを探す
-            keys = [k for k in idx if k.endswith("/" + name)]
-            cands = [c for k in keys for c in idx[k]] if keys else None
-        if not cands:
-            return m.group(0)
-        return rng.choice(cands)
+            cands = [c for k in idx if k.endswith("/" + name) for c in idx[k]]
+        return rng.choice(cands) if cands else m.group(0)
 
-    prev = None
-    while prev != text:
+    for _ in range(_EXPAND_MAX):
         prev = text
-        text = _CHOICE.sub(pick_choice, text)
+        text = _CHOICE.sub(lambda m: _pick_choice(m.group(1), rng), text)
         text = _REF.sub(pick_ref, text)
-        depth += 1
-        if depth > 10:
+        if text == prev:
             break
     return text
 

@@ -94,6 +94,7 @@ const CSS = `
 .pb-secname{font-weight:bold;opacity:.8;margin-right:6px}
 .pb-sec.neg .pb-secname{color:#e8a0a0}
 .pb-off{opacity:.4;text-decoration:line-through}
+.pb-samples .head{display:flex;gap:4px;align-items:center}.pb-samples .head span{flex:1;opacity:.6}
 .pb-err{color:#f88;font-size:12px;padding:2px 6px}
 .pb-warn{color:#fc6;font-size:11px;padding:2px 6px}
 .pb-hit{padding:5px 4px;border-bottom:1px solid rgba(127,127,127,.15)}
@@ -136,7 +137,8 @@ async function showSamples(root, holder, text) {
   holder.innerHTML = "…";
   const r = await getJSON("/gx_prompt_builder/expand", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, n: 3 }) });
   holder.innerHTML = "";
-  holder.append(h("div", { style: "opacity:.6" }, "展開の例（毎回変わります）"));
+  holder.append(h("div", { class: "head" }, h("span", {}, "展開の例（毎回変わります）"),
+    h("button", { class: "pb-btn", title: "展開の例を閉じる", onclick: (ev) => { ev.stopPropagation(); holder.style.display = "none"; } }, "✕ 閉じる")));
   for (const s of r.samples) holder.append(h("div", {}, richText(s)));
 }
 

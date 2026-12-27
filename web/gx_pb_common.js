@@ -53,6 +53,7 @@ const CSS = `
 .pbs-prev .up{opacity:.5}
 .pbs-samples{background:rgba(127,127,127,.12);border-radius:4px;padding:4px}
 .pbs-samples div{padding:2px 0;border-bottom:1px dotted rgba(127,127,127,.3);word-break:break-word}
+.pbs-samples .head{display:flex;gap:4px;align-items:center;position:sticky;top:0}.pbs-samples .head span{flex:1;opacity:.6}
 .pbs-pop{position:fixed;z-index:10000;background:var(--comfy-menu-bg,#222);border:1px solid var(--border-color,#555);border-radius:6px;padding:6px;max-height:320px;overflow:auto;min-width:240px;font-size:12px;color:var(--fg-color,#ddd);box-shadow:0 4px 16px rgba(0,0,0,.5)}
 .pbs-pop .row{display:flex;gap:4px;align-items:center;padding:3px 0;border-bottom:1px solid rgba(127,127,127,.2)}
 .pbs-pop .row span{flex:1}
@@ -435,7 +436,8 @@ export function previewBox(node, getParts) {
         const pos = joinParts([p.upPos || "", p.ownPos]); const neg = joinParts([p.upNeg || "", p.ownNeg || ""]);
         samples.style.display = "block"; samples.innerHTML = "…";
         const ss = await expandSamples(pos, 3);
-        samples.innerHTML = ""; samples.append(h("div", { style: "opacity:.6" }, "ワイルドカード展開の例（<! !> の中身はネガへ移した形）"));
+        samples.innerHTML = ""; samples.append(h("div", { class: "head" }, h("span", {}, "ワイルドカード展開の例（<! !> の中身はネガへ移した形）"),
+          h("button", { class: "pbs-btn", title: "展開の例を閉じる", onclick: (ev) => { ev.stopPropagation(); samples.style.display = "none"; } }, "✕ 閉じる")));
         for (const s of ss) { const sp = splitNeg(s); const d = h("div"); d.append(rich(sp.pos)); if (sp.neg || neg) { d.append(h("br")); const n = h("span", { class: "neg" }, "ネガ：" + joinParts([neg, sp.neg])); d.append(n); } samples.append(d); }
       } }, "🎲 ワイルドカード展開")));
     prev.append(line("ポジ", p.upPos, p.ownPos, "pos"));
