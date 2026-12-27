@@ -4,6 +4,7 @@ Prompt Builder の「欄」ノード
 前の欄から受け取った文の後ろに、この欄で選んだ項目をつなげて、次へ渡す
 """
 import json
+import re
 
 
 def _clean(t):
@@ -48,6 +49,25 @@ def _items_text(items):
                      if isinstance(it, dict) and it.get("on", True) and _clean(it.get("text")))
 
 
+_END = re.compile(r"[.!?。！？…:;][\"'”’)」』]*$")  # 文の終わり
+
+
+def join_prose(parts):
+    """文章としてつなぐ。終わりの記号がないものにはピリオドを足し、空白でつなぐ"""
+    out = [_clean(p) for p in parts]
+    return " ".join(p if _END.search(p) else p + "." for p in out if p)
+
+
+def _items_prose(items):
+    """1つの欄の中：語句はカンマで、文(終わりの記号があるもの)は空白でつなぐ"""
+    out = ""
+    for it in items or []:
+        t = _clean(it.get("text")) if isinstance(it, dict) and it.get("on", True) else ""
+        if t:
+            out += (" " if _END.search(out) else ", ") * bool(out) + t
+    return out
+
+
 class GxPromptBuilder:
     """欄をまとめた1ノード版。欄ごとに『ネガティブ』の印があり、ポジとネガに分けて出力する"""
 
@@ -75,14 +95,15 @@ class GxPromptBuilder:
         except Exception:
             data = {}
         secs = data.get("sections", []) if isinstance(data, dict) else []
-        pos = [_clean(positive_in)] + [_items_text(s.get("items")) for s in secs if not s.get("neg")]
+        prose = isinstance(data, dict) and data.get("style") == "prose"  # つなぎ方が「文章」
+        pos = [_clean(positive_in)] + [(_items_prose if prose else _items_text)(s.get("items")) for s in secs if not s.get("neg")]
         neg = [_clean(negative_in)] + [_items_text(s.get("items")) for s in secs if s.get("neg")]
         neg_text = ", ".join(n for n in neg if n)
         # 後ろの Negative Wildcard Processor は <! !> の中身を空白でつなぐため、
         # 最後にカンマを付けて、タグがくっつかないようにする
         if neg_text:
             neg_text += ", "
-        return (", ".join(p for p in pos if p), neg_text)
+        return (join_prose(pos) if prose else ", ".join(p for p in pos if p), neg_text)
 
 
 NODE_CLASS_MAPPINGS = {"GxPromptSection": GxPromptSection, "GxPromptBuilder": GxPromptBuilder}

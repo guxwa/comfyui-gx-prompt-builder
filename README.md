@@ -21,7 +21,7 @@ A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sid
 ### ノード（追加メニュー：gx / Prompt Builder）
 | ノード | 内容 | 出力 |
 |---|---|---|
-| gx Prompt Builder（まとめ） | 欄を自由に追加・名前変更・並べ替え。ポジ欄とネガ欄。ひな形（2欄・3欄＋ネガ・5欄＋ネガ） | positive / negative |
+| gx Prompt Builder（まとめ） | 欄を自由に追加・名前変更・並べ替え。ポジ欄とネガ欄。ひな形、つなぎ方（タグ／文章）の切り替え | positive / negative |
 | gx Prompt Section（欄） | 1欄ずつ、つないで使う | text |
 
 共通：
@@ -32,6 +32,20 @@ A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sid
 - 欄の「保存」：プリセット（まとめて使い回す）か、ワイルドカード（オンの行からランダム）を選んで保存
 - 欄の「呼出」：プリセットの呼び出し（置き換え／追加）
 - 行の「☆」：その行に名前を付けて、タグとして保存
+
+### ひな形 / Templates
+まとめノードの「ひな形▾」から使います。初期のひな形は11種類です。
+
+| 書き方 | ひな形 |
+|---|---|
+| どれでも | 2欄、3欄＋ネガ、5欄＋ネガ、2人用 |
+| タグ | Illustrious 標準、Illustrious 品質を後ろ、NoobAI、Anima 公式 |
+| タグ＋文章 | Anima 混合 |
+| 文章 | Krea 2、Z-Image |
+
+- 「今の欄をひな形として保存」で追加。「編集」を押すと、上書き・名前変更・削除・初期に戻すができる
+- 変えた分だけを `presets_dir` の `prompt_builder_templates.json` に保存するため、更新しても消えない
+- 「つなぎ：文章」にすると、欄どうしをカンマではなく文としてつなぐ（終わりに記号がない欄にはピリオドを足す）
 
 自作分の保存先（サイドバーから削除できるのは、この3つのファイルの中身だけです）：
 | 種類 | ファイル |

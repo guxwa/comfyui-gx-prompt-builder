@@ -95,7 +95,7 @@ async def pb_own_save(request):
     body = await request.json()
     try:
         return _json(pb_data.own_save(body.get("kind"), body.get("name"), body.get("category"), body.get("value"),
-                                      body.get("overwrite") is True))
+                                      body.get("overwrite") is True, body.get("style")))
     except Exception as e:
         return _json({"error": str(e)})
 
@@ -105,6 +105,35 @@ async def pb_own_delete(request):
     body = await request.json()
     try:
         pb_data.own_delete(body.get("kind"), [str(p) for p in body.get("path", [])], str(body.get("name", "")))
+        return _json({"ok": True})
+    except Exception as e:
+        return _json({"error": str(e)})
+
+
+@routes.get("/gx_prompt_builder/templates")
+async def pb_templates(request):
+    try:
+        return _json(pb_data.template_list())
+    except Exception as e:
+        return _json({"error": str(e), "templates": [], "hidden": []})
+
+
+@routes.post("/gx_prompt_builder/template")
+async def pb_template(request):
+    # ひな形の保存・名前変更・削除・初期に戻す
+    b = await request.json()
+    act, name = b.get("action"), str(b.get("name") or "")
+    try:
+        if act == "save":
+            return _json(pb_data.template_save(name, b.get("sections"), b.get("style"), b.get("note"), b.get("overwrite") is True))
+        if act == "rename":
+            pb_data.template_rename(name, b.get("new"))
+        elif act == "delete":
+            pb_data.template_delete(name)
+        elif act == "reset":
+            pb_data.template_reset(name or None)
+        else:
+            raise ValueError("操作が正しくありません")
         return _json({"ok": True})
     except Exception as e:
         return _json({"error": str(e)})

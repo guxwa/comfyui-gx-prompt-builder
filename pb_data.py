@@ -165,6 +165,11 @@ def prompt_sections(o):
     return out
 
 
+def prompt_style(o):
+    """欄のつなぎ方。"prose"=文章(文と文を空白でつなぐ) / "tags"=タグ(カンマでつなぐ)"""
+    return "prose" if o.get("style") == "prose" else "tags"
+
+
 # ---------- 木構造 ----------
 def _count(o):
     if is_prompt(o):
@@ -196,7 +201,7 @@ def describe(node):
         else:
             for k, v in node.items():
                 if is_prompt(v):
-                    prompts.append({"name": str(k), "sections": prompt_sections(v)})
+                    prompts.append({"name": str(k), "sections": prompt_sections(v), "style": prompt_style(v)})
                 elif isinstance(v, (dict, list)):
                     groups.append({"name": str(k), "count": _count(v),
                                    "leaf": isinstance(v, list) or _is_leaf_dict(v)})
@@ -291,7 +296,7 @@ def search(q, limit=200):
                         body = " ".join([str(k)] + [s["name"] for s in secs] + [i["text"] for s in secs for i in s["items"]])
                         if match(body):
                             hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
-                                         "kind": "prompt", "text": str(k), "sections": secs, "mine": own == "prompt"})
+                                         "kind": "prompt", "text": str(k), "sections": secs, "style": prompt_style(v), "mine": own == "prompt"})
                     elif isinstance(v, (dict, list)):
                         if match(str(k)):
                             hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": p,
@@ -462,6 +467,133 @@ def preset_delete(name):
         _presets_write(data)
 
 
+# ---------- ひな形(欄の構成。初期のものは templates.default.json、変えた分だけを別ファイルに保存) ----------
+TEMPLATES_DEFAULT = os.path.join(PKG_DIR, "templates.default.json")
+_tpl_lock = threading.Lock()
+
+
+def _templates_path():
+    return os.path.join(os.path.dirname(_presets_path()), "prompt_builder_templates.json")
+
+
+def _templates_default():
+    with open(TEMPLATES_DEFAULT, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _templates_user():
+    """自分のひな形 {"templates": [...], "hidden": [消した初期ひな形の名前]}。壊れているときは、上書きで消さないようエラーにする"""
+    p = _templates_path()
+    if not os.path.exists(p):
+        return {"templates": [], "hidden": []}
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        return {"templates": list(d.get("templates") or []), "hidden": list(d.get("hidden") or [])}
+    except Exception as e:
+        raise ValueError(f"{os.path.basename(p)} を読めないため、中止しました：{e}")
+
+
+def _templates_write(d):
+    p = _templates_path()
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, p)  # 途中で壊れないよう、書き終えてから置き換える
+
+
+def template_list():
+    """初期のひな形と自分のひな形を合わせて返す。同じ名前は自分のものを使う"""
+    user = _templates_user()
+    mine = {t["name"]: t for t in user["templates"]}
+    out = []
+    for t in _templates_default():
+        m = mine.pop(t["name"], None)
+        if m:
+            out.append({**m, "default": True, "edited": True})
+        elif t["name"] not in user["hidden"]:
+            out.append({**t, "default": True, "edited": False})
+    out += [{**t, "default": False, "edited": False} for t in user["templates"] if t["name"] in mine]
+    return {"templates": out, "hidden": user["hidden"]}
+
+
+def template_save(name, sections, style="tags", note="", overwrite=False):
+    name = str(name or "").strip()
+    if not name:
+        raise ValueError("名前がありません")
+    if not is_prompt({"sections": sections}):
+        raise ValueError("保存する欄がありません")
+    t = {"name": name, "style": "prose" if style == "prose" else "tags", "note": str(note or ""),
+         "sections": prompt_sections({"sections": sections})}
+    with _tpl_lock:
+        if not overwrite and any(x["name"] == name for x in template_list()["templates"]):
+            return {"exists": True, "name": name}
+        d = _templates_user()
+        i = next((i for i, x in enumerate(d["templates"]) if x["name"] == name), None)
+        if i is None:
+            d["templates"].append(t)
+        else:
+            d["templates"][i] = t
+        d["hidden"] = [h for h in d["hidden"] if h != name]
+        _templates_write(d)
+    return {"ok": True, "name": name}
+
+
+def template_delete(name):
+    """自分のひな形は消す。初期のひな形は一覧に出さないだけ(あとで戻せる)"""
+    with _tpl_lock:
+        d = _templates_user()
+        n = len(d["templates"])
+        d["templates"] = [t for t in d["templates"] if t["name"] != name]
+        if any(t["name"] == name for t in _templates_default()):
+            if name not in d["hidden"]:
+                d["hidden"].append(name)
+        elif len(d["templates"]) == n:
+            raise ValueError("削除するひな形が見つかりません")
+        _templates_write(d)
+
+
+def template_reset(name=None):
+    """初期の内容に戻す。名前があればその1つ、なければ消した初期ひな形をすべて一覧に戻す(変更した内容は消さない)"""
+    with _tpl_lock:
+        d = _templates_user()
+        if name:
+            if not any(t["name"] == name for t in _templates_default()):
+                raise ValueError("初期のひな形ではありません")
+            d["templates"] = [t for t in d["templates"] if t["name"] != name]
+            d["hidden"] = [h for h in d["hidden"] if h != name]
+        else:
+            d["hidden"] = []
+        _templates_write(d)
+
+
+def template_rename(name, new):
+    new = str(new or "").strip()
+    if not new:
+        raise ValueError("名前がありません")
+    if new == name:
+        return
+    with _tpl_lock:
+        all_t = template_list()["templates"]
+        t = next((t for t in all_t if t["name"] == name), None)
+        if t is None:
+            raise ValueError("ひな形が見つかりません")
+        # 消した初期ひな形の名前も、戻したときに重なるため使わない
+        if any(x["name"] == new for x in all_t + _templates_default()):
+            raise ValueError(f"「{new}」は、すでにあります")
+        d = _templates_user()
+        item = {k: t.get(k) for k in ("style", "note", "sections")}
+        item = {"name": new, **item}
+        i = next((i for i, x in enumerate(d["templates"]) if x["name"] == name), None)
+        if i is None:
+            d["templates"].append(item)
+        else:
+            d["templates"][i] = item
+        if t["default"] and name not in d["hidden"]:
+            d["hidden"].append(name)
+        _templates_write(d)
+
+
 # ---------- 自作分の保存・削除(専用のファイルだけを書き換える) ----------
 # 種類ごとの保存先ファイル名と、置き場(settings.json の roots)の選び方
 OWN = {
@@ -556,7 +688,7 @@ def own_categories(kind):
     return [str(k) for k, v in data.items() if isinstance(v, dict) and not is_prompt(v)]
 
 
-def own_save(kind, name, category, value, overwrite=False):
+def own_save(kind, name, category, value, overwrite=False, style="tags"):
     """自作分を保存する。同じ名前があり、上書きの指定が無ければ {"exists": True} を返す"""
     path = _own_path(kind)
     name = str(name or "").strip()
@@ -574,7 +706,7 @@ def own_save(kind, name, category, value, overwrite=False):
             # オンの項目は文だけ、オフの項目は印を付けて書く
             items = [i["text"] if i["on"] else {"text": i["text"], "on": False} for i in s["items"] if i["text"].strip()]
             secs.append({"name": s["name"], **({"neg": True} if s["neg"] else {}), "items": items})
-        value = {"sections": secs}
+        value = {**({"style": "prose"} if style == "prose" else {}), "sections": secs}
     elif kind == "wildcard":
         value = [str(t).strip() for t in value or [] if str(t).strip()]
         ref = f"__{WILD_TOP}/{category}/{name}__"

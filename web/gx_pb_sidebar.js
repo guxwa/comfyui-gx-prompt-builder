@@ -47,7 +47,7 @@ function addTo(root, text) {
 
 // 完成文を、gx Prompt Builder（まとめ）ノードに欄ごと呼び出す
 async function loadPrompt(root, p) {
-  const r = (await window.GxPromptBuilder?.loadPrompt?.(p.sections, { name: p.name, category: p.mine ? p.path?.[0] : "" })) || "none";
+  const r = (await window.GxPromptBuilder?.loadPrompt?.(p.sections, { name: p.name, category: p.mine ? p.path?.[0] : "", style: p.style })) || "none";
   if (r === "ok") toast(root, `呼び出しました：${p.name}`);
   else if (r === "none") toast(root, "gx Prompt Builder（まとめ）ノードがありません。先にノードを置いてください");
   else if (r === "many") toast(root, "まとめノードが複数あります。入れたいノードの欄を1回クリックしてください");
@@ -267,7 +267,7 @@ function buildHitTree(hits) {
       node = node.kids.get(seg); node.count++;
     }
     if (hit.kind === "group") { node.matched = true; node.total = hit.count; node.leaf = hit.leaf; node.mine = hit.mine; }
-    else if (hit.kind === "prompt") node.prompts.push({ name: hit.text, sections: hit.sections, path: hit.path, mine: hit.mine });
+    else if (hit.kind === "prompt") node.prompts.push({ name: hit.text, sections: hit.sections, style: hit.style, path: hit.path, mine: hit.mine });
     else node.entries.push({ label: hit.label, value: hit.text, path: hit.path, mine: hit.mine });
   }
   return files;

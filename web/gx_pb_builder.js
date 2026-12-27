@@ -1,26 +1,26 @@
 // ComfyUI Prompt Builder - 欄をまとめた1ノード版(欄は＋で追加、名前は変更可、ネガティブ欄あり)
 import { app } from "../../scripts/app.js";
-import { h, sectionBox, previewBox, itemsText, upstreamText, joinParts, notifyChanged, autoFit, openSavePrompt, askConfirm } from "./gx_pb_common.js";
+import { h, sectionBox, previewBox, itemsText, itemsProse, upstreamText, joinParts, joinProse, notifyChanged, autoFit, openSavePrompt, openTemplates, askConfirm } from "./gx_pb_common.js";
 
-// ひな形
-const TEMPLATES = {
-  "2欄（ポジ・ネガ）": [["ポジティブ", false], ["ネガティブ", true]],
-  "3欄（主体・シーン・ライティング）＋ネガ": [["主体", false], ["シーン", false], ["ライティング", false], ["ネガティブ", true]],
-  "5欄（品質・主体・構図・環境・詳細）＋ネガ": [["品質", false], ["主体", false], ["構図", false], ["環境", false], ["詳細", false], ["ネガティブ", true]],
-};
-const fromTemplate = (t) => TEMPLATES[t].map(([name, neg]) => ({ name, neg, items: [] }));
+// 新しく置いたときの欄（ひな形は templates.default.json と自分のファイルから読む）
+const firstSections = () => [["ポジティブ", false], ["ネガティブ", true]].map(([name, neg]) => ({ name, neg, items: [] }));
 
 function multiWidget(node, inputName) {
-  let state = { sections: fromTemplate("2欄（ポジ・ネガ）") };
+  let state = { sections: firstSections() }; // style："prose" なら文章としてつなぐ
   let meta = null; // 最後に呼び出した・保存した完成文の名前と分類
   const wrap = h("div", { class: "pbs-wrap" });
   const scroll = h("div", { class: "pbs-scroll" });
   const boxes = [];
-  const own = (neg) => joinParts(state.sections.filter((s) => !!s.neg === neg).map((s) => itemsText(s.items)));
+  const isProse = () => state.style === "prose";
+  // ネガは文章のときも、カンマでつなぐ
+  const own = (neg) => {
+    const secs = state.sections.filter((s) => !!s.neg === neg);
+    return !neg && isProse() ? joinProse(secs.map((s) => itemsProse(s.items))) : joinParts(secs.map((s) => itemsText(s.items)));
+  };
   const prev = previewBox(node, () => ({
     upPos: upstreamText(node, "positive_in"), ownPos: own(false),
     upNeg: upstreamText(node, "negative_in"), ownNeg: own(true),
-    hasNeg: true,
+    hasNeg: true, prose: isProse(),
   }));
 
   const move = (i, d) => { const j = i + d; if (j < 0 || j >= state.sections.length) return; const [s] = state.sections.splice(i, 1); state.sections.splice(j, 0, s); build(); notifyChanged(node); };
@@ -48,17 +48,21 @@ function multiWidget(node, inputName) {
     fit?.schedule();
   }
   // 欄の追加は、いつも見える上の帯に置く
-  const sel = h("select", { class: "pbs-btn", title: "ひな形で欄を作り直す" }, h("option", { value: "" }, "ひな形…"), ...Object.keys(TEMPLATES).map((k) => h("option", { value: k }, k)));
-  sel.addEventListener("change", async () => {
-    const key = sel.value; sel.value = "";
-    if (!key) return;
-    const hasItems = state.sections.some((s) => s.items.length);
-    if (!hasItems || await askConfirm("ひな形で作り直す", "欄を作り直します。今の欄の中身は消えます。よろしいですか？", "overwrite", [key])) { state.sections = fromTemplate(key); build(); notifyChanged(node); }
-  });
+  const applyTemplate = async (t) => {
+    if (state.sections.some((s) => s.items.length) && !(await askConfirm("ひな形で作り直す", "欄を作り直します。今の欄の中身は消えます。よろしいですか？", "overwrite", [t.name]))) return;
+    state.sections = JSON.parse(JSON.stringify(t.sections));
+    setStyle(t.style); meta = null;
+    build(); boxes[0]?._makeTarget(); notifyChanged(node);
+  };
+  const tplBtn = h("button", { class: "pbs-btn", title: "ひな形を使う・保存する・編集する", onclick: () => openTemplates(tplBtn, () => ({ sections: state.sections, style: state.style }), applyTemplate) }, "ひな形▾");
+  // つなぎ方：タグ（カンマ） / 文章（ピリオドと空白）
+  const styleBtn = h("button", { class: "pbs-btn", title: "欄のつなぎ方を切り替える\nタグ：カンマでつなぐ（Illustrious・Animaなど）\n文章：文としてつなぐ（Krea 2・Z-Imageなど）", onclick: () => { setStyle(isProse() ? "tags" : "prose"); prev.refresh(); fit.schedule(); notifyChanged(node); } });
+  const setStyle = (v) => { if (v === "prose") state.style = "prose"; else delete state.style; styleBtn.textContent = isProse() ? "つなぎ：文章" : "つなぎ：タグ"; };
+  setStyle();
   const toolbar = h("div", { class: "pbs-foot" }, h("span", { class: "lbl" }, "欄を追加："),
     h("button", { class: "pbs-btn", title: "ポジティブの欄を追加", onclick: () => addSection(false) }, "＋ポジ欄"),
-    h("button", { class: "pbs-btn", title: "ネガティブの欄を追加", onclick: () => addSection(true) }, "＋ネガ欄"), sel,
-    h("button", { class: "pbs-btn", title: "全部の欄を、ネガとオン／オフも含めて Prompts に保存", onclick: (e) => openSavePrompt(e.currentTarget, JSON.parse(JSON.stringify(state.sections)), meta, (m) => { meta = m; }) }, "完成文として保存"));
+    h("button", { class: "pbs-btn", title: "ネガティブの欄を追加", onclick: () => addSection(true) }, "＋ネガ欄"), tplBtn, styleBtn,
+    h("button", { class: "pbs-btn", title: "全部の欄を、ネガとオン／オフも含めて Prompts に保存", onclick: (e) => openSavePrompt(e.currentTarget, JSON.parse(JSON.stringify(state.sections)), { ...meta, style: state.style }, (m) => { meta = m; }) }, "完成文として保存"));
   wrap.append(toolbar, scroll, prev.el);
   // 中身に合わせた高さ(最大760px。超えたら欄の部分だけスクロール)
   const fit = autoFit(node, wrap, scroll, 760);
@@ -66,7 +70,7 @@ function multiWidget(node, inputName) {
   node._pbOutput = (slot, depth) => {
     const neg = slot === 1;
     const up = upstreamText(node, neg ? "negative_in" : "positive_in", depth);
-    return joinParts([up || "", own(neg)]);
+    return (!neg && isProse() ? joinProse : joinParts)([up || "", own(neg)]);
   };
   // 完成文を欄の構成ごと入れる（中身があるときは、消えることを確認する）
   node._pbLoad = async (sections, m) => {
@@ -74,6 +78,7 @@ function multiWidget(node, inputName) {
     // 元のデータと切り離すため、写しを作って入れる
     state.sections = JSON.parse(JSON.stringify(sections));
     meta = m || null;
+    setStyle(m?.style);
     build(); boxes[0]?._makeTarget(); notifyChanged(node);
     return true;
   };
@@ -83,7 +88,7 @@ function multiWidget(node, inputName) {
     getValue: () => JSON.stringify(state),
     setValue: (v) => {
       try { const d = typeof v === "string" ? JSON.parse(v || "{}") : v; if (d && Array.isArray(d.sections)) state = d; } catch { }
-      build();
+      setStyle(state.style); build();
     },
     getMinHeight: () => fit.height(),
     getMaxHeight: () => fit.height(),
