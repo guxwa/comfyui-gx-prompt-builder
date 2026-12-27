@@ -86,7 +86,7 @@ function listWidget(node, inputName, type, kind) {
   });
   build();
   // 「重複」の切り替えも、すぐプレビューに出す
-  setTimeout(() => { const u = wid(node, "unique"); if (u) { const cb = u.callback; u.callback = function () { cb?.apply(this, arguments); notifyChanged(node); }; } }, 0);
+  setTimeout(() => { const u = wid(node, "unique"); if (u) { u.label = "同じタグ"; const cb = u.callback; u.callback = function () { cb?.apply(this, arguments); notifyChanged(node); }; } }, 0);
   return { widget };
 }
 
@@ -168,7 +168,7 @@ function pickWidget(node, inputName) {
     getMinHeight: () => fit.height(), getMaxHeight: () => fit.height(),
   });
   drawPlaces(); loadPlaces().catch(() => { }); refresh();
-  setTimeout(() => { const s = wid(node, "seed"); if (s) { const cb = s.callback; s.callback = function () { cb?.apply(this, arguments); refresh(); }; } }, 0);
+  setTimeout(() => { const e = wid(node, "expand"); if (e) e.label = "ワイルドカード展開"; const s = wid(node, "seed"); if (s) { const cb = s.callback; s.callback = function () { cb?.apply(this, arguments); refresh(); }; } }, 0);
   return { widget };
 }
 
