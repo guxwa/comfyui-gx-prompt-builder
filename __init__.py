@@ -80,4 +80,34 @@ async def pb_preset_delete(request):
     return _json({"ok": True})
 
 
+@routes.get("/gx_prompt_builder/prompt_categories")
+async def pb_prompt_categories(request):
+    # 自作の完成文の分類
+    try:
+        return _json({"categories": pb_data.my_categories()})
+    except Exception as e:
+        return _json({"error": str(e), "categories": []})
+
+
+@routes.post("/gx_prompt_builder/prompt")
+async def pb_prompt_save(request):
+    # 完成文を保存する。同じ名前があれば {"exists": true} を返し、画面で確認する
+    body = await request.json()
+    try:
+        return _json(pb_data.my_prompt_save(body.get("name"), body.get("category"), body.get("sections"),
+                                            body.get("overwrite") is True))
+    except Exception as e:
+        return _json({"error": str(e)})
+
+
+@routes.post("/gx_prompt_builder/prompt_delete")
+async def pb_prompt_delete(request):
+    body = await request.json()
+    try:
+        pb_data.my_prompt_delete([str(p) for p in body.get("path", [])], str(body.get("name", "")))
+        return _json({"ok": True})
+    except Exception as e:
+        return _json({"error": str(e)})
+
+
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

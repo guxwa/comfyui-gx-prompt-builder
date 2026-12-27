@@ -47,10 +47,17 @@ function addTo(root, text) {
 
 // 完成文を、gx Prompt Builder（まとめ）ノードに欄ごと呼び出す
 function loadPrompt(root, p) {
-  const r = window.GxPromptBuilder?.loadPrompt?.(p.sections) || "none";
+  const r = window.GxPromptBuilder?.loadPrompt?.(p.sections, { name: p.name, category: p.mine ? p.path?.[0] : "" }) || "none";
   if (r === "ok") toast(root, `呼び出しました：${p.name}`);
   else if (r === "none") toast(root, "gx Prompt Builder（まとめ）ノードがありません。先にノードを置いてください");
   else if (r === "many") toast(root, "まとめノードが複数あります。入れたいノードの欄を1回クリックしてください");
+}
+
+async function deletePrompt(root, p) {
+  if (!confirm(`完成文「${p.name}」を削除しますか？（元に戻せません）`)) return;
+  const r = await getJSON("/gx_prompt_builder/prompt_delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p.path, name: p.name }) });
+  if (r.ok) window.GxPromptBuilder?.promptsChanged?.(`削除しました：${p.name}`);
+  else toast(root, `削除できませんでした：${r.error || "原因不明"}`);
 }
 
 // ---------- 見た目 ----------
@@ -154,7 +161,9 @@ function promptRow(root, p) {
   const caret = h("span", { class: "pb-caret" }, "▸");
   const nm = h("span", { class: "pb-name", title: p.name }); addHL(nm, p.name);
   const row = h("div", { class: "pb-row" }, caret, "📄", nm,
-    h("button", { class: "pb-btn", title: "欄の構成ごと、gx Prompt Builder（まとめ）ノードに入れる", onclick: (ev) => { ev.stopPropagation(); loadPrompt(root, p); } }, "呼び出す"));
+    h("button", { class: "pb-btn", title: "欄の構成ごと、gx Prompt Builder（まとめ）ノードに入れる", onclick: (ev) => { ev.stopPropagation(); loadPrompt(root, p); } }, "呼び出す"),
+    // 削除できるのは、自分で保存したものだけ
+    p.mine ? h("button", { class: "pb-btn", title: "この完成文を削除", onclick: (ev) => { ev.stopPropagation(); deletePrompt(root, p); } }, "✕") : null);
   row.addEventListener("click", () => {
     const show = detail.style.display === "none";
     detail.style.display = show ? "block" : "none"; caret.textContent = show ? "▾" : "▸";
@@ -249,7 +258,7 @@ function buildHitTree(hits) {
       node = node.kids.get(seg); node.count++;
     }
     if (hit.kind === "group") { node.matched = true; node.total = hit.count; node.leaf = hit.leaf; }
-    else if (hit.kind === "prompt") node.prompts.push({ name: hit.text, sections: hit.sections });
+    else if (hit.kind === "prompt") node.prompts.push({ name: hit.text, sections: hit.sections, path: hit.path, mine: hit.mine });
     else node.entries.push({ label: hit.label, value: hit.text });
   }
   return files;
@@ -320,9 +329,11 @@ app.registerExtension({
         el.innerHTML = "";
         const body = h("div", { class: "pb-body" });
         let tm;
+        // 検索語があれば検索結果、なければ木を表示
+        const show = () => { if (search.value.trim()) return renderSearch(root, body, search.value); HL = []; return renderTree(root, body); };
         const search = h("input", {
           type: "search", placeholder: "検索（スペースで区切ると全部を含むもの）",
-          oninput: () => { clearTimeout(tm); tm = setTimeout(() => { if (search.value.trim()) renderSearch(root, body, search.value); else { HL = []; renderTree(root, body); } }, 300); }
+          oninput: () => { clearTimeout(tm); tm = setTimeout(show, 300); }
         });
         const root = h("div", { class: "pb-root", style: "position:relative" },
           h("div", { class: "pb-head" }, search,
@@ -330,6 +341,13 @@ app.registerExtension({
             h("button", { class: "pb-btn", title: "ファイルを読み直す", onclick: () => renderTree(root, body) }, "↻")),
           body, h("div", { class: "pb-toast" }));
         el.append(root);
+        // 完成文の保存・削除のあとに、見ていた位置のまま表示を新しくする
+        (window.GxPromptBuilder = window.GxPromptBuilder || {}).promptsChanged = async (msg) => {
+          if (!root.isConnected) return;
+          const top = body.scrollTop;
+          await show(); toast(root, msg);
+          setTimeout(() => { body.scrollTop = top; }, 200);
+        };
         renderTree(root, body);
       },
     });

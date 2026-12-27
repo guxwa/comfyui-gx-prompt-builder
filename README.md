@@ -16,6 +16,7 @@ A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sid
   - ワイルドカードの分類：`__ファイル/分類__` を追加（毎回ランダム）
 
 - 完成文（Prompts）：欄の構成ごと保存したプロンプトを一覧し、「呼び出す」で gx Prompt Builder（まとめ）に復元
+- まとめノードの「完成文として保存」で、名前と分類を付けて `Prompts` の `my-prompts.yaml` に保存（自作分はサイドバーから削除可）
 
 ### ノード（追加メニュー：gx / Prompt Builder）
 | ノード | 内容 | 出力 |

@@ -1,6 +1,6 @@
 // ComfyUI Prompt Builder - 欄をまとめた1ノード版(欄は＋で追加、名前は変更可、ネガティブ欄あり)
 import { app } from "../../scripts/app.js";
-import { h, sectionBox, previewBox, itemsText, upstreamText, joinParts, notifyChanged, autoFit } from "./gx_pb_common.js";
+import { h, sectionBox, previewBox, itemsText, upstreamText, joinParts, notifyChanged, autoFit, openSavePrompt } from "./gx_pb_common.js";
 
 // ひな形
 const TEMPLATES = {
@@ -12,6 +12,7 @@ const fromTemplate = (t) => TEMPLATES[t].map(([name, neg]) => ({ name, neg, item
 
 function multiWidget(node, inputName) {
   let state = { sections: fromTemplate("2欄（ポジ・ネガ）") };
+  let meta = null; // 最後に呼び出した・保存した完成文の名前と分類
   const wrap = h("div", { class: "pbs-wrap" });
   const scroll = h("div", { class: "pbs-scroll" });
   const boxes = [];
@@ -51,7 +52,8 @@ function multiWidget(node, inputName) {
   });
   const toolbar = h("div", { class: "pbs-foot" }, h("span", { class: "lbl" }, "欄を追加："),
     h("button", { class: "pbs-btn", title: "ポジティブの欄を追加", onclick: () => addSection(false) }, "＋ポジ欄"),
-    h("button", { class: "pbs-btn", title: "ネガティブの欄を追加", onclick: () => addSection(true) }, "＋ネガ欄"), sel);
+    h("button", { class: "pbs-btn", title: "ネガティブの欄を追加", onclick: () => addSection(true) }, "＋ネガ欄"), sel,
+    h("button", { class: "pbs-btn", title: "全部の欄を、ネガとオン／オフも含めて Prompts に保存", onclick: (e) => openSavePrompt(e.currentTarget, JSON.parse(JSON.stringify(state.sections)), meta, (m) => { meta = m; }) }, "完成文として保存"));
   wrap.append(toolbar, scroll, prev.el);
   // 中身に合わせた高さ(最大760px。超えたら欄の部分だけスクロール)
   const fit = autoFit(node, wrap, scroll, 760);
@@ -62,10 +64,11 @@ function multiWidget(node, inputName) {
     return joinParts([up || "", own(neg)]);
   };
   // 完成文を欄の構成ごと入れる（中身があるときは、消えることを確認する）
-  node._pbLoad = (sections) => {
+  node._pbLoad = (sections, m) => {
     if (state.sections.some((s) => s.items.length) && !confirm("今の欄の中身は消えて、選んだ完成文に置き換わります。よろしいですか？")) return false;
     // 元のデータと切り離すため、写しを作って入れる
     state.sections = JSON.parse(JSON.stringify(sections));
+    meta = m || null;
     build(); boxes[0]?._makeTarget(); notifyChanged(node);
     return true;
   };

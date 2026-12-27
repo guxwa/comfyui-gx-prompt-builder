@@ -239,6 +239,8 @@ def get_node(fid, path):
             node = node[hit]
     res = describe(node)
     res["warning"] = c["warning"]
+    for p in res["prompts"]:  # 自作分は、画面から削除できる
+        p.update(path=path, mine=is_mine(f["path"]))
     return res
 
 
@@ -281,7 +283,7 @@ def search(q, limit=200):
                         body = " ".join([str(k)] + [s["name"] for s in secs] + [i["text"] for s in secs for i in s["items"]])
                         if match(body):
                             hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
-                                         "kind": "prompt", "text": str(k), "sections": secs})
+                                         "kind": "prompt", "text": str(k), "sections": secs, "mine": is_mine(f["path"])})
                     elif isinstance(v, (dict, list)):
                         if match(str(k)):
                             hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": p,
@@ -432,3 +434,118 @@ def preset_delete(name):
     if name in data:
         del data[name]
         _presets_write(data)
+
+
+# ---------- 完成文の保存・削除(自作分のファイルだけを書き換える) ----------
+MY_PROMPTS = "my-prompts.yaml"
+NO_CATEGORY = "未分類"
+_HEADER = "# gx Prompt Builder で保存した完成文です。保存・削除のたびに書き直されるため、コメントは残りません。\n"
+_write_lock = threading.Lock()
+
+
+def _my_prompts_path():
+    """自作の完成文を保存するファイル。設定に置き場が無ければ None"""
+    for r in load_settings().get("roots", []):
+        if r.get("prompts") and r.get("path"):
+            return os.path.join(r["path"], MY_PROMPTS)
+    return None
+
+
+def is_mine(path):
+    p = _my_prompts_path()
+    return bool(p) and os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(p))
+
+
+def _my_load(path):
+    """自作ファイルを読む。壊れているときは、上書きで消さないようエラーにする"""
+    if not os.path.exists(path):
+        return {}
+    data, err, _warn = _parse_file(path)
+    if err:
+        raise ValueError(f"{MY_PROMPTS} を読めないため、中止しました：{err}")
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{MY_PROMPTS} の形が違うため、中止しました")
+    return data
+
+
+def _my_write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=100000) if data else ""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(_HEADER + text)
+    os.replace(tmp, path)  # 途中で壊れないよう、書き終えてから置き換える
+    with _lock:
+        _cache.pop(path, None)
+
+
+def _find_key(d, name):
+    """数字などのキーも、文字にして探す"""
+    return next((k for k in d if str(k) == name), None)
+
+
+def my_categories():
+    path = _my_prompts_path()
+    if not path:
+        return []
+    return [str(k) for k, v in _my_load(path).items() if isinstance(v, dict) and not is_prompt(v)]
+
+
+def my_prompt_save(name, category, sections, overwrite=False):
+    path = _my_prompts_path()
+    if not path:
+        raise ValueError('settings.json に、完成文の置き場（"prompts": true）がありません')
+    name = str(name or "").strip()
+    category = str(category or "").strip() or NO_CATEGORY
+    if not name:
+        raise ValueError("名前がありません")
+    body = {"sections": sections}
+    if not is_prompt(body):
+        raise ValueError("保存する中身がありません")
+    out = []
+    for s in prompt_sections(body):
+        # オンの項目は文だけ、オフの項目は印を付けて書く
+        items = [i["text"] if i["on"] else {"text": i["text"], "on": False} for i in s["items"] if i["text"].strip()]
+        out.append({"name": s["name"], **({"neg": True} if s["neg"] else {}), "items": items})
+    with _write_lock:
+        data = _my_load(path)
+        ck = _find_key(data, category)
+        group = data.setdefault(category, {}) if ck is None else data[ck]
+        if not isinstance(group, dict) or is_prompt(group):
+            raise ValueError(f"「{category}」は分類として使えません")
+        nk = _find_key(group, name)
+        if nk is not None:
+            if not is_prompt(group[nk]):
+                raise ValueError(f"「{name}」は、すでに分類の名前として使われています")
+            if not overwrite:
+                return {"exists": True}
+        group[name if nk is None else nk] = {"sections": out}
+        _my_write(path, data)
+    return {"ok": True, "category": category}
+
+
+def my_prompt_delete(path_list, name):
+    path = _my_prompts_path()
+    if not path:
+        raise ValueError("完成文の置き場がありません")
+    with _write_lock:
+        data = _my_load(path)
+        node, parents = data, []
+        for p in path_list:
+            k = _find_key(node, p) if isinstance(node, dict) else None
+            if k is None:
+                raise ValueError("分類が見つかりません")
+            parents.append((node, k))
+            node = node[k]
+        k = _find_key(node, name) if isinstance(node, dict) else None
+        if k is None or not is_prompt(node[k]):
+            raise ValueError("完成文が見つかりません")
+        del node[k]
+        # 空になった分類も消す
+        for parent, key in reversed(parents):
+            if parent[key]:
+                break
+            del parent[key]
+        _my_write(path, data)

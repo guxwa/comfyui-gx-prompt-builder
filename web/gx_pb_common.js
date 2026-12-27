@@ -55,6 +55,8 @@ const CSS = `
 .pbs-pop{position:fixed;z-index:10000;background:var(--comfy-menu-bg,#222);border:1px solid var(--border-color,#555);border-radius:6px;padding:6px;max-height:320px;overflow:auto;min-width:240px;font-size:12px;color:var(--fg-color,#ddd);box-shadow:0 4px 16px rgba(0,0,0,.5)}
 .pbs-pop .row{display:flex;gap:4px;align-items:center;padding:3px 0;border-bottom:1px solid rgba(127,127,127,.2)}
 .pbs-pop .row span{flex:1}
+.pbs-pop label{width:32px;flex:none}
+.pbs-input{flex:1;min-width:170px;padding:3px 6px;border-radius:4px;border:1px solid var(--border-color,#555);background:var(--comfy-input-bg,#222);color:inherit;font-size:12px}
 `;
 if (!document.getElementById("pbs-style")) document.head.append(h("style", { id: "pbs-style" }, CSS));
 
@@ -82,7 +84,7 @@ PB.addToTarget = (text) => {
 // ---------- 完成文の呼び出し ----------
 // 送り先の欄があるまとめノードに入れる。なければ、1つだけ置いてあるまとめノードに入れる
 // 戻り値："ok"=入れた / "cancel"=やめた / "none"=ノードがない / "many"=複数あって決められない
-PB.loadPrompt = (sections) => {
+PB.loadPrompt = (sections, meta) => {
   const t = PB.target;
   let node = t?.node?._pbLoad && t.el.isConnected && app.graph.getNodeById(t.node.id) === t.node ? t.node : null;
   if (!node) {
@@ -90,7 +92,7 @@ PB.loadPrompt = (sections) => {
     if (all.length !== 1) return all.length ? "many" : "none";
     node = all[0];
   }
-  return node._pbLoad(sections) ? "ok" : "cancel";
+  return node._pbLoad(sections, meta) ? "ok" : "cancel";
 };
 
 // ---------- 変更の通知(リアルタイムプレビュー用) ----------
@@ -207,6 +209,53 @@ async function openPresetMenu(anchor, onLoad) {
       h("button", { class: "pbs-btn", onclick: async () => { onLoad(await presetGet(p.name), "append"); closePops(); } }, "追加"),
       h("button", { class: "pbs-btn", title: "このプリセットを削除", onclick: async () => { if (confirm(`プリセット「${p.name}」を削除しますか？`)) { await presetDelete(p.name); openPresetMenu(anchor, onLoad); } } }, "✕")));
   }
+}
+
+// ---------- 完成文として保存 ----------
+const postJSON = async (url, body) => (await api.fetchApi(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+
+// meta: 前に呼び出した・保存した {name, category}（同じ名前で更新しやすいよう、最初から入れておく）
+export async function openSavePrompt(anchor, sections, meta, onSaved) {
+  closePops();
+  if (!sections.some((s) => s.items.some((i) => i.text.trim()))) { alert("保存する中身がありません"); return; }
+  const r = anchor.getBoundingClientRect();
+  const field = (value, placeholder) => h("input", { class: "pbs-input", value: value || "", placeholder });
+  const name = field(meta?.name, "例：窓辺の男性"), cat = field(meta?.category, "空欄なら「未分類」");
+  const sel = h("select", { class: "pbs-btn", title: "今ある分類から選ぶ" }, h("option", { value: "" }, "今ある分類…"));
+  sel.addEventListener("change", () => { if (sel.value) cat.value = sel.value; sel.value = ""; });
+  const save = h("button", { class: "pbs-btn" }, "保存");
+  const pop = h("div", { class: "pbs-pop" },
+    h("div", { class: "row" }, h("b", {}, "完成文として保存")),
+    h("div", { class: "row" }, h("label", {}, "名前"), name),
+    h("div", { class: "row" }, h("label", {}, "分類"), cat, sel),
+    h("div", { class: "row", style: "justify-content:flex-end" }, h("button", { class: "pbs-btn", onclick: closePops }, "やめる"), save));
+  const run = async () => {
+    const body = { name: name.value.trim(), category: cat.value.trim(), sections };
+    if (!body.name) { alert("名前を入力してください"); name.focus(); return; }
+    save.disabled = true;
+    try {
+      let res = await postJSON("/gx_prompt_builder/prompt", body);
+      if (res.exists) {
+        if (!confirm(`「${body.name}」はすでにあります。上書きしますか？（前の内容は残りません）`)) return;
+        res = await postJSON("/gx_prompt_builder/prompt", { ...body, overwrite: true });
+      }
+      if (!res.ok) { alert(`保存できませんでした：${res.error || "原因不明"}`); return; }
+      closePops(); onSaved({ name: body.name, category: res.category }); PB.promptsChanged?.(`保存しました：${body.name}`);
+    } catch (e) { alert(`保存できませんでした：${e.message}`); } finally { save.disabled = false; }
+  };
+  save.addEventListener("click", run);
+  // 入力中の文字で、ComfyUIのショートカットが動かないようにする（日本語変換中のEnterでは保存しない）
+  pop.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Escape") closePops();
+    if (e.key === "Enter" && !e.isComposing && (e.target === name || e.target === cat)) run();
+  });
+  document.body.append(pop);
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + "px";
+  pop.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - pop.offsetHeight - 8)) + "px";
+  name.focus(); name.select();
+  const list = await (await api.fetchApi("/gx_prompt_builder/prompt_categories")).json();
+  for (const c of list.categories || []) sel.append(h("option", { value: c }, c));
 }
 
 // ---------- 欄(1つ分)の画面 ----------
