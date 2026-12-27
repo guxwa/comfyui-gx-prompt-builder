@@ -385,18 +385,26 @@ def expand(text, rng=None):
     rng = rng or random.Random()
     idx = _wildcard_index()
 
+    hit = [False]  # この回で、何かを展開したか
+
+    def pick(m):
+        hit[0] = True
+        return _pick_choice(m.group(1), rng)
+
     def pick_ref(m):
         name = m.group(1)
         cands = idx.get(name)
         if cands is None:  # 短い名前:末尾が一致するものを探す
             cands = [c for k in idx if k.endswith("/" + name) for c in idx[k]]
-        return rng.choice(cands) if cands else m.group(0)
+        if not cands:
+            return m.group(0)
+        hit[0] = True
+        return rng.choice(cands)
 
     for _ in range(_EXPAND_MAX):
-        prev = text
-        text = _CHOICE.sub(lambda m: _pick_choice(m.group(1), rng), text)
-        text = _REF.sub(pick_ref, text)
-        if text == prev:
+        hit[0] = False
+        text = _REF.sub(pick_ref, _CHOICE.sub(pick, text))
+        if not hit[0]:
             break
     return text
 
