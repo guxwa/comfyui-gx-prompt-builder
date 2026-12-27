@@ -16,7 +16,18 @@ A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sid
   - ワイルドカードの分類：`__ファイル/分類__` を追加（毎回ランダム）
 
 - 完成文（Prompts）：欄の構成ごと保存したプロンプトを一覧し、「呼び出す」で gx Prompt Builder（まとめ）に復元
-- まとめノードの「完成文として保存」で、名前と分類を付けて `Prompts` の `my-prompts.yaml` に保存（自作分はサイドバーから削除可）
+- まとめノードの「完成文として保存」で、名前と分類を付けて `Prompts` の `my-prompts.yaml` に保存
+
+### お気に入り / Favorites
+- 行・分類・ファイル・完成文、ノードの行の「☆」を押すと登録、「★」を押すと外れる（名前の入力は不要）
+- サイドバーの一番上にまとまる。フォルダ分けと、ドラッグでの並べ替えができる
+- 元のファイルは書き換えず、`presets_dir` の `prompt_builder_favorites.json` に記録する
+
+### ファイルの編集 / Editing files
+サイドバーの「編集」を押すと、読み込んでいるすべてのファイルを直せます。
+- 行・分類・完成文の追加、書き換え、名前の変更、削除（`.txt` は行だけ）
+- 直す所の行だけを書き換えるので、ほかの行のコメントや空行は残る
+- 書き換える前の中身を `presets_dir` の `backup` に、1ファイルにつき新しい10回分まで残す。ファイルの行の「控え」から戻せる
 
 ### ノード（追加メニュー：gx / Prompt Builder）
 | ノード | 内容 | 出力 |
@@ -31,7 +42,8 @@ A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sid
 - ワイルドカードが入っているときは「🎲 ワイルドカード展開」で展開例を表示
 - 欄の「保存」：プリセット（まとめて使い回す）か、ワイルドカード（オンの行からランダム）を選んで保存
 - 欄の「呼出」：プリセットの呼び出し（置き換え／追加）
-- 行の「☆」：その行に名前を付けて、タグとして保存
+- 行の「☆」：お気に入り
+- 行の「保存」：その行に名前を付けて、タグとして保存
 
 ### ひな形 / Templates
 まとめノードの「ひな形▾」から使います。初期のひな形は11種類です。
@@ -47,7 +59,7 @@ A prompt-building toolkit for ComfyUI: browse wildcard / tag YAML files in a sid
 - 変えた分だけを `presets_dir` の `prompt_builder_templates.json` に保存するため、更新しても消えない
 - 「つなぎ：文章」にすると、欄どうしをカンマではなく文としてつなぐ（終わりに記号がない欄にはピリオドを足す）
 
-自作分の保存先（サイドバーから削除できるのは、この3つのファイルの中身だけです）：
+自作分の保存先：
 | 種類 | ファイル |
 |---|---|
 | 完成文 | `Prompts` の `my-prompts.yaml` |

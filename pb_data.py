@@ -5,10 +5,12 @@ Prompt Builder のデータ読み込み部分
 - 何階層でもたどれる木構造として扱う
 - 検索、ワイルドカード(__名前__ / {a|b})の試し展開を行う
 """
+import datetime
 import json
 import os
 import random
 import re
+import shutil
 import threading
 
 try:
@@ -63,8 +65,13 @@ def _read_text(path):
 
 def _parse_file(path):
     """1ファイルを読み、(データ, エラー, 注意) を返す"""
+    return _parse_file_as(path, path)
+
+
+def _parse_file_as(path, name):
+    """name の拡張子のファイルとして読む"""
     text = _read_text(path)
-    if path.lower().endswith(".txt"):
+    if name.lower().endswith(".txt"):
         lines = [l.strip() for l in text.splitlines()]
         # 空行と # で始まる行は除く
         return [l for l in lines if l and not l.startswith("#")], None, None
@@ -123,6 +130,7 @@ def list_files():
                     "id": f"{ri}:{rel}",
                     "root": root.get("label", f"root{ri}"),
                     "wildcard": bool(root.get("wildcard")),
+                    "prompts": bool(root.get("prompts")),
                     "name": rel,
                     "path": full,
                 })
@@ -170,6 +178,20 @@ def prompt_style(o):
     return "prose" if o.get("style") == "prose" else "tags"
 
 
+def prompt_pack(sections, style="tags"):
+    """欄の中身を、ファイルに書く形にする"""
+    if not is_prompt({"sections": sections}):
+        raise ValueError("保存する中身がありません")
+    secs = []
+    for s in prompt_sections({"sections": sections}):
+        # オンの項目は文だけ、オフの項目は印を付けて書く
+        items = [i["text"] if i["on"] else {"text": i["text"], "on": False} for i in s["items"] if i["text"].strip()]
+        secs.append({"name": s["name"], **({"neg": True} if s["neg"] else {}), "items": items})
+    if not any(s["items"] for s in secs):
+        raise ValueError("保存する中身がありません")
+    return {**({"style": "prose"} if style == "prose" else {}), "sections": secs}
+
+
 # ---------- 木構造 ----------
 def _count(o):
     if is_prompt(o):
@@ -208,13 +230,13 @@ def describe(node):
                 else:
                     entries.append({"label": str(k), "value": _to_text(v)})
     elif isinstance(node, list):
-        for v in node:
+        for i, v in enumerate(node):
             # 「- 表示名: 値」の形(1つだけの辞書)は、ラベルと値に分ける
             if isinstance(v, dict) and len(v) == 1 and not isinstance(next(iter(v.values())), (dict, list)):
                 k, w = next(iter(v.items()))
-                entries.append({"label": str(k), "value": _to_text(w)})
+                entries.append({"label": str(k), "value": _to_text(w), "i": i})
             else:
-                entries.append({"label": "", "value": _to_text(v)})
+                entries.append({"label": "", "value": _to_text(v), "i": i, "raw": isinstance(v, (dict, list))})
     elif node is not None:
         entries = [{"label": "", "value": _to_text(node)}]
     return {"groups": groups, "entries": entries, "prompts": prompts}
@@ -246,13 +268,8 @@ def get_node(fid, path):
     res["warning"] = c["warning"]
     for p in res["prompts"]:  # 自作分は、画面から削除できる
         p.update(path=path, mine=is_mine(f["path"]))
-    kind = own_kind(f["path"])
-    if kind == "tag":
-        for e in res["entries"]:
-            e.update(path=path, mine=True)
-    elif kind == "wildcard":
-        for g in res["groups"]:
-            g["mine"] = g["leaf"]
+    # 入れ物の形(行を並べたリストか、名前の付いた辞書か)。編集で足せるものを決めるのに使う
+    res["kind"] = "list" if isinstance(node, list) else "dict"
     return res
 
 
@@ -260,7 +277,7 @@ def file_summaries():
     out = []
     for f in list_files():
         c = get_file(f["path"])
-        out.append({k: f[k] for k in ("id", "root", "wildcard", "name")} |
+        out.append({k: f[k] for k in ("id", "root", "wildcard", "prompts", "name")} |
                    {"count": _count(c["data"]) if c["data"] is not None else 0,
                     "error": c["error"], "warning": c["warning"]})
     return out
@@ -301,12 +318,11 @@ def search(q, limit=200):
                         if match(str(k)):
                             hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": p,
                                          "kind": "group", "text": str(k), "count": _count(v),
-                                         "mine": own == "wildcard" and isinstance(v, list),
                                          "leaf": isinstance(v, list) or _is_leaf_dict(v)})
                         walk(v, p)
                     elif match(str(k)) or match(_to_text(v)):
                         hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
-                                     "kind": "entry", "label": str(k), "text": _to_text(v), "mine": own == "tag"})
+                                     "kind": "entry", "label": str(k), "text": _to_text(v)})
                     if len(hits) >= limit:
                         return
             else:
@@ -315,7 +331,7 @@ def search(q, limit=200):
                     if match(e["label"]) or match(e["value"]):
                         hits.append({"file": f["id"], "fileName": f["name"], "wildcard": f["wildcard"], "path": path,
                                      "kind": "entry", "label": e["label"], "text": e["value"],
-                                     "mine": own == "tag" and bool(e["label"])})
+                                     **{x: e[x] for x in ("i", "raw") if x in e}})
                         if len(hits) >= limit:
                             return
 
@@ -607,6 +623,73 @@ _HEADER = "# gx Prompt Builder で保存したファイルです。保存・削�
 _write_lock = threading.Lock()
 
 
+# ---------- 控え(ファイルを書き換える前の写し) ----------
+BACKUP_KEEP = 10  # 1ファイルにつき残す数
+
+
+def forget(path):
+    """書き換えたファイルを、次に読み直させる"""
+    n = os.path.normcase(os.path.abspath(path))
+    with _lock:
+        for k in [k for k in _cache if os.path.normcase(os.path.abspath(k)) == n]:
+            del _cache[k]
+
+
+def _backup_dir(path):
+    n = os.path.normcase(os.path.abspath(path))
+    f = next((f for f in list_files() if os.path.normcase(os.path.abspath(f["path"])) == n), None)
+    if f is None:
+        return None
+    root = re.sub(r'[\\/:*?"<>|]', "_", f["root"])
+    return os.path.join(os.path.dirname(_presets_path()), "backup", root, *f["name"].split("/"))
+
+
+def backup(path):
+    """今の中身を控えに写し、古い控えを消す。写せないときは例外になり、書き換えも行われない"""
+    d = _backup_dir(path) if os.path.exists(path) else None
+    if not d:
+        return
+    os.makedirs(d, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    shutil.copy2(path, os.path.join(d, stamp + ".bak"))
+    for old in backup_names(d)[BACKUP_KEEP:]:
+        os.remove(os.path.join(d, old + ".bak"))
+
+
+def backup_names(d):
+    if not os.path.isdir(d):
+        return []
+    return sorted((n[:-4] for n in os.listdir(d) if re.fullmatch(r"\d{8}-\d{6}-\d{6}\.bak", n)), reverse=True)
+
+
+def backup_list(fid):
+    f = _file_by_id(fid)
+    d = _backup_dir(f["path"]) if f else None
+    out = []
+    for n in backup_names(d) if d else []:
+        data, err, _w = _parse_file_as(os.path.join(d, n + ".bak"), f["path"])
+        out.append({"id": n, "time": f"{n[:4]}/{n[4:6]}/{n[6:8]} {n[9:11]}:{n[11:13]}:{n[13:15]}",
+                    "count": None if err else _count(data) if data is not None else 0})
+    return out
+
+
+def backup_restore(fid, name):
+    """控えに戻す。戻す前の中身も控えに残す"""
+    f = _file_by_id(fid)
+    d = _backup_dir(f["path"]) if f else None
+    if not d or name not in backup_names(d):
+        raise ValueError("控えが見つかりません")
+    with _write_lock:
+        with open(os.path.join(d, name + ".bak"), "rb") as g:  # 古い控えとして消される前に読んでおく
+            body = g.read()
+        backup(f["path"])
+        tmp = f["path"] + ".tmp"
+        with open(tmp, "wb") as g:
+            g.write(body)
+        os.replace(tmp, f["path"])
+        forget(f["path"])
+
+
 def _own_path(kind):
     """自作分を保存するファイル。設定に置き場が無ければエラーにする"""
     name, cond = OWN[kind]
@@ -649,13 +732,13 @@ def _my_load(path):
 
 def _my_write(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    backup(path)
     text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=100000) if data else ""
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(_HEADER + text)
     os.replace(tmp, path)  # 途中で壊れないよう、書き終えてから置き換える
-    with _lock:
-        _cache.pop(path, None)
+    forget(path)
 
 
 def _find_key(d, name):
@@ -699,14 +782,7 @@ def own_save(kind, name, category, value, overwrite=False, style="tags"):
     if not name:
         raise ValueError("名前がありません")
     if kind == "prompt":
-        if not is_prompt({"sections": value}):
-            raise ValueError("保存する中身がありません")
-        secs = []
-        for s in prompt_sections({"sections": value}):
-            # オンの項目は文だけ、オフの項目は印を付けて書く
-            items = [i["text"] if i["on"] else {"text": i["text"], "on": False} for i in s["items"] if i["text"].strip()]
-            secs.append({"name": s["name"], **({"neg": True} if s["neg"] else {}), "items": items})
-        value = {**({"style": "prose"} if style == "prose" else {}), "sections": secs}
+        value = prompt_pack(value, style)
     elif kind == "wildcard":
         value = [str(t).strip() for t in value or [] if str(t).strip()]
         ref = f"__{WILD_TOP}/{category}/{name}__"
@@ -740,26 +816,3 @@ def own_save(kind, name, category, value, overwrite=False, style="tags"):
     if kind == "wildcard":
         out["ref"] = ref
     return out
-
-
-def own_delete(kind, path_list, name):
-    path = _own_path(kind)
-    with _write_lock:
-        data = _my_load(path)
-        node, parents = data, []
-        for p in path_list:
-            k = _find_key(node, p) if isinstance(node, dict) else None
-            if k is None:
-                raise ValueError("分類が見つかりません")
-            parents.append((node, k))
-            node = node[k]
-        k = _find_key(node, name) if isinstance(node, dict) else None
-        if k is None or not _is_kind(kind, node[k]):
-            raise ValueError("削除するものが見つかりません")
-        del node[k]
-        # 空になった分類も消す
-        for parent, key in reversed(parents):
-            if parent[key]:
-                break
-            del parent[key]
-        _my_write(path, data)

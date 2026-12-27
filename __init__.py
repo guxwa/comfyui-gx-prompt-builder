@@ -8,7 +8,7 @@ import json
 from aiohttp import web
 from server import PromptServer
 
-from . import pb_data
+from . import pb_data, pb_edit, pb_fav
 from .pb_nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
 
 WEB_DIRECTORY = "./web"
@@ -100,12 +100,56 @@ async def pb_own_save(request):
         return _json({"error": str(e)})
 
 
-@routes.post("/gx_prompt_builder/own_delete")
-async def pb_own_delete(request):
-    body = await request.json()
+@routes.post("/gx_prompt_builder/edit")
+async def pb_edit_file(request):
+    # ファイルの行・分類・完成文を、足す・直す・消す
+    b = await request.json()
     try:
-        pb_data.own_delete(body.get("kind"), [str(p) for p in body.get("path", [])], str(body.get("name", "")))
+        path = [str(p) for p in b.get("path") or []]
+        act = str(b.get("action"))
+        if act == "refs":
+            return _json({"count": pb_edit.refs(b.get("file"), path)})
+        res = pb_edit.edit(b.get("file"), path, act, b)
+    except Exception as e:
+        return _json({"error": str(e)})
+    try:
+        pb_fav.follow(res, act, path, b)
+    except Exception as e:  # ファイルは直せているので、知らせるだけにする
+        print(f"[gx Prompt Builder] お気に入りを合わせられません: {e}")
+    return _json(res)
+
+
+@routes.get("/gx_prompt_builder/backups")
+async def pb_backups(request):
+    try:
+        return _json({"backups": pb_data.backup_list(request.query.get("file", ""))})
+    except Exception as e:
+        return _json({"error": str(e), "backups": []})
+
+
+@routes.post("/gx_prompt_builder/restore")
+async def pb_restore(request):
+    b = await request.json()
+    try:
+        pb_data.backup_restore(b.get("file"), b.get("id"))
         return _json({"ok": True})
+    except Exception as e:
+        return _json({"error": str(e)})
+
+
+@routes.get("/gx_prompt_builder/favorites")
+async def pb_favorites(request):
+    try:
+        return _json(pb_fav.listing())
+    except Exception as e:
+        return _json({"error": str(e), "folders": [], "items": []})
+
+
+@routes.post("/gx_prompt_builder/favorite")
+async def pb_favorite(request):
+    try:
+        pb_fav.act(await request.json())
+        return _json(pb_fav.listing())
     except Exception as e:
         return _json({"error": str(e)})
 

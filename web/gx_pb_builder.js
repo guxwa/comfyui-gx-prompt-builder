@@ -82,6 +82,7 @@ function multiWidget(node, inputName) {
     build(); boxes[0]?._makeTarget(); notifyChanged(node);
     return true;
   };
+  node._pbGet = () => ({ sections: JSON.parse(JSON.stringify(state.sections)), style: state.style });
   node._pbRefresh = () => { boxes.forEach((b) => b._render()); prev.refresh(); fit.schedule(); };
 
   const widget = node.addDOMWidget(inputName, "GXPB_SECTIONS", wrap, {

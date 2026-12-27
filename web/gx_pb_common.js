@@ -41,7 +41,8 @@ const CSS = `
 .pbs-text:focus{background:rgba(127,127,127,.18)}
 .pbs-text.ref{color:#c4a7ff}
 .pbs-del{cursor:pointer;opacity:.5}.pbs-del:hover{opacity:1;color:#f88}
-.pbs-star{cursor:pointer;opacity:.5}.pbs-star:hover{opacity:1;color:#fc6}
+.pbs-star{cursor:pointer;opacity:.55;font-size:11px;white-space:nowrap}.pbs-star:hover{opacity:1;color:#fc6}
+.gxpb-star{cursor:pointer;opacity:.45;flex:none;width:15px;text-align:center;user-select:none}.gxpb-star:hover,.gxpb-star.on{opacity:1;color:#fc6}
 .pbs-empty{opacity:.45;padding:4px;text-align:center}
 .pbs-foot{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:4px 6px;border:1px solid rgba(127,127,127,.35);border-radius:6px;flex:none}
 .pbs-foot .lbl{opacity:.7}
@@ -130,6 +131,46 @@ PB.loadPrompt = async (sections, meta) => {
   }
   return (await node._pbLoad(sections, meta)) ? "ok" : "cancel";
 };
+
+// 今のまとめノードの中身（ノードの選び方は、呼び出しと同じ）。{node, sections, style}、決められないときは {error}
+PB.currentPrompt = () => {
+  const t = PB.target;
+  let node = t?.node?._pbGet && t.el.isConnected && app.graph.getNodeById(t.node.id) === t.node ? t.node : null;
+  if (!node) {
+    const all = (app.graph?._nodes || []).filter((n) => n._pbGet);
+    if (all.length !== 1) return { error: all.length ? "まとめノードが複数あります。使いたいノードの欄を1回クリックしてください" : "gx Prompt Builder（まとめ）ノードがありません。先にノードを置いてください" };
+    node = all[0];
+  }
+  return { node, ...node._pbGet() };
+};
+
+// ---------- お気に入り（★） ----------
+// item：{type:"line", value, name, root, file, path} / {type:"group"|"prompt", root, file, path, name}
+export const FAV = { folders: [], items: [], map: new Map() };
+const favKey = (it) => JSON.stringify(it.type === "line" ? ["line", (it.value || "").trim()] : [it.type, it.root, it.file, it.path]);
+const paintStar = (el) => { const on = FAV.map.has(favKey(el._fav())); el.textContent = on ? "★" : "☆"; el.classList.toggle("on", on); el.title = on ? "お気に入りから外す" : "お気に入りに入れる"; };
+function favSet(r) {
+  if (r.error) throw new Error(r.error);
+  Object.assign(FAV, r, { map: new Map(r.items.map((x) => [favKey(x), x.key])) });
+  document.querySelectorAll(".gxpb-star").forEach((el) => el._fav && paintStar(el));
+  PB.favChanged?.(); // サイドバーのお気に入りを描き直す
+}
+export async function favLoad() { try { favSet(await (await api.fetchApi("/gx_prompt_builder/favorites")).json()); } catch (e) { console.warn("[gx Prompt Builder] お気に入りを読めません", e); } }
+export async function favDo(body) {
+  try { favSet(await postJSON("/gx_prompt_builder/favorite", body)); return true; } catch (e) { notify(`お気に入りを変えられませんでした：${e.message}`, "error"); return false; }
+}
+// get() は、今の中身を返す（行を書き換えても、★の表示が合うように）
+export function star(get) {
+  const el = h("span", { class: "gxpb-star", onclick: async (e) => {
+    e.stopPropagation();
+    const it = get();
+    if (it.type === "line" && !it.value.trim()) { notify("この行は空です", "warn"); return; }
+    const key = FAV.map.get(favKey(it));
+    await favDo(key ? { action: "remove", key } : { action: "add", item: it });
+  } });
+  el._fav = get; paintStar(el);
+  return el;
+}
 
 // ---------- 変更の通知(リアルタイムプレビュー用) ----------
 PB.refreshAll = () => {
@@ -227,7 +268,7 @@ async function presetGet(name) { return (await (await api.fetchApi(`/gx_prompt_b
 async function presetSave(name, items) { await api.fetchApi("/gx_prompt_builder/preset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, items }) }); }
 async function presetDelete(name) { await api.fetchApi("/gx_prompt_builder/preset_delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }); }
 
-function closePops() { document.querySelectorAll(".pbs-pop").forEach((p) => p.remove()); }
+export function closePops() { document.querySelectorAll(".pbs-pop").forEach((p) => p.remove()); }
 document.addEventListener("pointerdown", (e) => { // 確認ダイアログを押したときは、入力途中の小窓を閉じない
   if (!e.target.closest?.(".pbs-pop, [role=dialog], [role=alertdialog], .p-dialog-mask") && !PB._asking) closePops(); }, true);
 // 小窓が確認ダイアログの上に重ならないよう、確認中は隠す
@@ -263,10 +304,10 @@ async function openPresetMenu(anchor, onLoad) {
 }
 
 // ---------- 名前と分類を付けて保存する小窓（完成文・タグ・ワイルドカード共通） ----------
-const postJSON = async (url, body) => (await api.fetchApi(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+export const postJSON = async (url, body) => (await api.fetchApi(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
 const KIND_LABEL = { prompt: "完成文", tag: "タグ", wildcard: "ワイルドカード" };
 
-function placePop(pop, anchor) {
+export function placePop(pop, anchor) {
   const r = anchor.getBoundingClientRect();
   document.body.append(pop);
   pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + "px";
@@ -445,8 +486,8 @@ export function sectionBox(node, sec, opts = {}) {
       const cb = h("input", { type: "checkbox", title: "オン／オフ" }); cb.checked = it.on !== false;
       cb.addEventListener("change", () => { it.on = cb.checked; changed(); });
       const row = h("div", { class: "pbs-item" + (it.on === false ? " off" : ""), draggable: "true" },
-        h("span", { class: "pbs-grip", title: "ドラッグで並べ替え" }, "⋮⋮"), cb, txt,
-        h("span", { class: "pbs-star", title: "この行をタグとして保存", onclick: (e) => { e.stopPropagation(); openSaveTag(e.currentTarget, it.text); } }, "☆"),
+        h("span", { class: "pbs-grip", title: "ドラッグで並べ替え" }, "⋮⋮"), cb, star(() => ({ type: "line", value: it.text, name: "" })), txt,
+        h("span", { class: "pbs-star", title: "この行に名前を付けて、タグとして保存", onclick: (e) => { e.stopPropagation(); openSaveTag(e.currentTarget, it.text); } }, "保存"),
         h("span", { class: "pbs-del", title: "削除", onclick: (e) => { e.stopPropagation(); sec.items.splice(i, 1); changed(); } }, "✕"));
       row.addEventListener("dragstart", (e) => { dragFrom = i; e.dataTransfer.setData("text/x-pbs-move", String(i)); e.dataTransfer.effectAllowed = "move"; e.stopPropagation(); });
       row.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); row.classList.add("drag-over"); });
