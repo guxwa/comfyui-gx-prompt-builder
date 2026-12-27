@@ -148,8 +148,8 @@ async function openBackups(file, anchor) {
 // ---------- 見た目 ----------
 const CSS = `
 .pb-root{display:flex;flex-direction:column;height:100%;font-size:13px;color:var(--fg-color,#ddd)}
-.pb-head{display:flex;gap:6px;padding:8px;border-bottom:1px solid var(--border-color,#444)}
-.pb-head input{flex:1;padding:5px 8px;border-radius:6px;border:1px solid var(--border-color,#555);background:var(--comfy-input-bg,#222);color:inherit}
+.pb-head{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-bottom:1px solid var(--border-color,#444)}
+.pb-head input{flex:1 1 100%;min-width:0;padding:5px 8px;border-radius:6px;border:1px solid var(--border-color,#555);background:var(--comfy-input-bg,#222);color:inherit}
 .pb-btn{cursor:pointer;border:1px solid var(--border-color,#555);background:var(--comfy-input-bg,#2a2a2a);color:inherit;border-radius:5px;padding:2px 7px;font-size:12px;white-space:nowrap}
 .pb-btn:hover{filter:brightness(1.3)}
 .pb-body{flex:1;overflow:auto;padding:4px 6px 40px}
