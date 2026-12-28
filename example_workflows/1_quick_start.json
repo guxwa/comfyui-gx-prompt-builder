@@ -76,7 +76,7 @@
     "Node name for S&R": "GxPromptBuilder"
    },
    "widgets_values": [
-    "{\"sections\": [{\"name\": \"Quality\", \"neg\": false, \"items\": [{\"text\": \"masterpiece, best quality\", \"on\": true}]}, {\"name\": \"Subject\", \"neg\": false, \"items\": [{\"text\": \"1man, solo\", \"on\": true}, {\"text\": \"__SAMPLE/hair__\", \"on\": true}, {\"text\": \"__SAMPLE/outfit__\", \"on\": true}, {\"text\": \"__SAMPLE/pose__\", \"on\": true}]}, {\"name\": \"Scene\", \"neg\": false, \"items\": [{\"text\": \"__SAMPLE/scene__\", \"on\": true}]}, {\"name\": \"Negative\", \"neg\": true, \"items\": [{\"text\": \"worst quality, low quality\", \"on\": true}]}]}"
+    "{\"sections\": [{\"name\": \"Quality\", \"neg\": false, \"items\": [{\"text\": \"masterpiece, best quality\", \"on\": true}]}, {\"name\": \"Subject\", \"neg\": false, \"items\": [{\"text\": \"1boy, solo, mature male\", \"on\": true}, {\"text\": \"__SAMPLE/hair__\", \"on\": true}, {\"text\": \"__SAMPLE/outfit__\", \"on\": true}, {\"text\": \"__SAMPLE/pose__\", \"on\": true}]}, {\"name\": \"Scene\", \"neg\": false, \"items\": [{\"text\": \"__SAMPLE/scene__\", \"on\": true}]}, {\"name\": \"Negative\", \"neg\": true, \"items\": [{\"text\": \"worst quality, low quality\", \"on\": true}]}]}"
    ]
   },
   {

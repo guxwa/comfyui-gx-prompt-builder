@@ -9,7 +9,7 @@ Samples:
       - masterpiece, best quality
     - name: Subject
       items:
-      - 1man, solo, short black hair, raincoat
+      - 1boy, solo, mature male, short black hair, raincoat
     - name: Scene
       items:
       - rainy street at night, neon signs, reflection
@@ -34,7 +34,7 @@ Samples:
     sections:
     - name: Subject
       items:
-      - 1man, solo, __SAMPLE/hair__, __SAMPLE/outfit__
+      - 1boy, solo, mature male, __SAMPLE/hair__, __SAMPLE/outfit__
       - __SAMPLE/pose__
     - name: Scene
       items:

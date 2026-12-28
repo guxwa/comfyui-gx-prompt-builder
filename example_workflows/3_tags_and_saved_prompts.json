@@ -76,7 +76,7 @@
     "Node name for S&R": "GxTagPrompt"
    },
    "widgets_values": [
-    "{\"sections\": [{\"name\": \"Positive\", \"neg\": false, \"items\": [{\"text\": \"1man, solo, smile\", \"on\": true}, {\"text\": \"golden hour\", \"on\": true, \"w\": 1.2}, {\"text\": \"smile, looking at viewer\", \"on\": true}]}, {\"name\": \"Negative\", \"neg\": true, \"items\": [{\"text\": \"lowres\", \"on\": true}]}]}",
+    "{\"sections\": [{\"name\": \"Positive\", \"neg\": false, \"items\": [{\"text\": \"1boy, solo, mature male, smile\", \"on\": true}, {\"text\": \"golden hour\", \"on\": true, \"w\": 1.2}, {\"text\": \"smile, looking at viewer\", \"on\": true}]}, {\"name\": \"Negative\", \"neg\": true, \"items\": [{\"text\": \"lowres\", \"on\": true}]}]}",
     true
    ]
   },
