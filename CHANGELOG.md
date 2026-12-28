@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1
+- Add an icon for the Comfy Registry
+
 ## 1.0.0
 First release
 - Sidebar, search, favorites, file editing with backups

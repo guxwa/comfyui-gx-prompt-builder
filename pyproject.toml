@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-gx-prompt-builder"
 description = "Build prompts from wildcard / tag YAML files: sidebar browser, sections, templates, favorites, and tag / wildcard / saved prompt nodes."
-version = "1.0.0"
+version = "1.0.1"
 license = {file = "LICENSE"}
 readme = "README.md"
 requires-python = ">=3.9"
@@ -12,3 +12,4 @@ Repository = "https://github.com/guxwa/comfyui-gx-prompt-builder"
 [tool.comfy]
 PublisherId = "guxwa"
 DisplayName = "gx Prompt Builder"
+Icon = "https://raw.githubusercontent.com/guxwa/comfyui-gx-prompt-builder/main/docs/images/icon.png"
