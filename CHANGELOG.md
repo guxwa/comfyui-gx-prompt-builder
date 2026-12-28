@@ -1,8 +1,10 @@
-# Changelog / 変更履歴
+# Changelog
 
 ## 1.0.0
-最初の公開版 / First release
-- サイドバー、検索、お気に入り、ファイルの編集と控え / Sidebar, search, favorites, file editing with backups
-- ノード5種 / Five nodes: Prompt Builder, Tag, Wildcard, Saved Prompt, Section
-- 編集できるひな形11種 / 11 editable templates
-- 見本と、⚙ からのフォルダ設定 / Samples and folder settings from ⚙
+First release
+- Sidebar, search, favorites, file editing with backups
+- Five nodes: Prompt Builder, Tag, Wildcard, Saved Prompt, Section
+- 11 editable templates
+- English, Simplified Chinese, Traditional Chinese and Japanese interface
+- Sample data, three sample workflows and a tutorial
+- Folder settings from ⚙

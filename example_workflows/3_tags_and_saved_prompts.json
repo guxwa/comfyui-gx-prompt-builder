@@ -1,0 +1,311 @@
+{
+ "last_node_id": 7,
+ "last_link_id": 4,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "MarkdownNote",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    430,
+    400
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {
+    "Node name for S&R": "MarkdownNote"
+   },
+   "title": "Read me / 说明 / 説明",
+   "color": "#432",
+   "bgcolor": "#653",
+   "widgets_values": [
+    "# Tag node and saved prompts (no model needed)\n**Top: gx Tag Prompt**\nThe number on each row is its weight. `smile` appears twice, but only the first one is output.\n\n**Bottom: gx Saved Prompt**\nSet to **In order**: each run gives the next saved prompt. Save your own with **Save prompt** in gx Prompt Builder.\n\n---\n# 标签节点与成品提示词（无需模型）\n**上：gx Tag Prompt**\n每行的数字是强度。`smile` 出现两次，但只输出第一个。\n\n**下：gx Saved Prompt**\n已设为 **按顺序**：每次运行输出下一个成品提示词。用 gx Prompt Builder 的 **保存为成品提示词** 可以保存自己的内容。\n\n---\n# タグ用ノードと完成文（モデル不要）\n**上：gx Tag Prompt**\n行ごとの数字が強さです。`smile` は2回ありますが、最初の1つだけが出ます。\n\n**下：gx Saved Prompt**\n**順番** にしてあるので、実行するたびに次の完成文が出ます。自分の完成文は、gx Prompt Builder の **完成文として保存** で増やせます。"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "GxTagPrompt",
+   "pos": [
+    470,
+    0
+   ],
+   "size": [
+    460,
+    440
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "positive_in",
+     "type": "STRING",
+     "link": null
+    },
+    {
+     "name": "negative_in",
+     "type": "STRING",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "positive",
+     "type": "STRING",
+     "links": [
+      1
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "negative",
+     "type": "STRING",
+     "links": [
+      2
+     ],
+     "slot_index": 1
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "GxTagPrompt"
+   },
+   "widgets_values": [
+    "{\"sections\": [{\"name\": \"Positive\", \"neg\": false, \"items\": [{\"text\": \"1man, solo, smile\", \"on\": true}, {\"text\": \"golden hour\", \"on\": true, \"w\": 1.2}, {\"text\": \"smile, looking at viewer\", \"on\": true}]}, {\"name\": \"Negative\", \"neg\": true, \"items\": [{\"text\": \"lowres\", \"on\": true}]}]}",
+    true
+   ]
+  },
+  {
+   "id": 3,
+   "type": "PreviewAny",
+   "pos": [
+    970,
+    0
+   ],
+   "size": [
+    360,
+    170
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "source",
+     "type": "*",
+     "link": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "title": "positive",
+   "widgets_values": []
+  },
+  {
+   "id": 4,
+   "type": "PreviewAny",
+   "pos": [
+    970,
+    220
+   ],
+   "size": [
+    360,
+    170
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "source",
+     "type": "*",
+     "link": 2
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "title": "negative",
+   "widgets_values": []
+  },
+  {
+   "id": 5,
+   "type": "GxSavedPrompt",
+   "pos": [
+    470,
+    500
+   ],
+   "size": [
+    460,
+    380
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "positive",
+     "type": "STRING",
+     "links": [
+      3
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "negative",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 1
+    },
+    {
+     "name": "name",
+     "type": "STRING",
+     "links": [
+      4
+     ],
+     "slot_index": 2
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "GxSavedPrompt"
+   },
+   "widgets_values": [
+    "{\"mode\": \"order\", \"root\": \"Prompts\", \"file\": \"sample-prompts.yaml\", \"path\": [\"Samples\"]}",
+    0,
+    "increment",
+    true
+   ]
+  },
+  {
+   "id": 6,
+   "type": "PreviewAny",
+   "pos": [
+    970,
+    500
+   ],
+   "size": [
+    360,
+    170
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "source",
+     "type": "*",
+     "link": 3
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "title": "positive",
+   "widgets_values": []
+  },
+  {
+   "id": 7,
+   "type": "PreviewAny",
+   "pos": [
+    970,
+    720
+   ],
+   "size": [
+    360,
+    170
+   ],
+   "flags": {},
+   "order": 6,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "source",
+     "type": "*",
+     "link": 4
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "title": "name",
+   "widgets_values": []
+  }
+ ],
+ "links": [
+  [
+   1,
+   2,
+   0,
+   3,
+   0,
+   "STRING"
+  ],
+  [
+   2,
+   2,
+   1,
+   4,
+   0,
+   "STRING"
+  ],
+  [
+   3,
+   5,
+   0,
+   6,
+   0,
+   "STRING"
+  ],
+  [
+   4,
+   5,
+   2,
+   7,
+   0,
+   "STRING"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {},
+ "version": 0.4
+}

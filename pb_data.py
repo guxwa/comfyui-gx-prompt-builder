@@ -49,9 +49,9 @@ def _first_setup(d):
         return
     try:
         shutil.copytree(SAMPLES_DIR, d)
-        print(f"[gx Prompt Builder] 見本を入れました: {d}")
+        print(f"[gx Prompt Builder] Samples copied to {d}")
     except OSError as e:
-        print(f"[gx Prompt Builder] 見本を入れられません: {e}")
+        print(f"[gx Prompt Builder] Could not copy samples: {e}")
 
 
 def settings_path():
@@ -82,7 +82,7 @@ def load_settings():
                 r["path"] = os.path.normpath(os.path.join(os.path.dirname(path), r["path"]))
         return s
     except Exception as e:  # 設定が壊れていても動くようにする
-        print(f"[gx Prompt Builder] {path} を読めません: {e}")
+        print(f"[gx Prompt Builder] Could not read {path}: {e}")
         return _default_settings()
 
 
@@ -186,7 +186,7 @@ def list_files():
             try:
                 os.makedirs(base, exist_ok=True)
             except OSError as e:
-                print(f"[gx Prompt Builder] フォルダを作れません: {e}")
+                print(f"[gx Prompt Builder] Could not create folder: {e}")
         if not base or not os.path.isdir(base):
             continue
         for dirpath, _dirs, files in os.walk(base):
@@ -238,7 +238,7 @@ def prompt_sections(o):
             else:  # 文だけを書いた短い形
                 rows.append({"text": _to_text(it), "on": True})
         neg = bool(s.get("neg"))
-        out.append({"name": _to_text(s.get("name")) or ("ネガティブ" if neg else "欄"), "neg": neg, "items": rows})
+        out.append({"name": _to_text(s.get("name")) or ("Negative" if neg else "Section"), "neg": neg, "items": rows})
     return out
 
 
@@ -436,6 +436,14 @@ def _wildcard_index():
     return idx
 
 
+def _sample_lines(name):
+    """付属のサンプルワークフローが、フォルダを変えたあとでも動くようにする(__SAMPLE/…__ が自分のファイルにないときだけ使う)"""
+    if not name.startswith("SAMPLE/"):
+        return []
+    v = find(get_file(os.path.join(SAMPLES_DIR, "Wildcards", "sample-wildcards.yaml"))["data"], name.split("/"))
+    return [_to_text(x) for x in v] if isinstance(v, list) else []
+
+
 _REF = re.compile(r"__([^_\s][^\s]*?)__")
 _CHOICE = re.compile(r"\{([^{}]*)\}")
 
@@ -530,7 +538,7 @@ def expand(text, rng=None, idx=None):
         return _pick_choice(m.group(1), rng)
 
     def pick_ref(m):
-        cands = _cands(idx, m.group(1))
+        cands = _cands(idx, m.group(1)) or _sample_lines(m.group(1))
         if not cands:
             return m.group(0)
         hit[0] = True
@@ -559,7 +567,7 @@ def _presets_load():
         with open(p, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception as e:
-        print(f"[gx Prompt Builder] プリセットを読めません: {e}")
+        print(f"[gx Prompt Builder] Could not read presets: {e}")
         return {}
 
 
@@ -733,7 +741,7 @@ OWN = {
 }
 WILD_TOP = "GX"  # 自作ワイルドカードの呼び出し名の先頭(__GX/分類/名前__)
 NO_CATEGORY = "未分類"
-_HEADER = "# gx Prompt Builder で保存したファイルです。保存・削除のたびに書き直されるため、コメントは残りません。\n"
+_HEADER = "# Saved by gx Prompt Builder. Rewritten on every save, so comments are not kept.\n# gx Prompt Builder で保存したファイルです。保存・削除のたびに書き直されるため、コメントは残りません。\n"
 _write_lock = threading.Lock()
 
 

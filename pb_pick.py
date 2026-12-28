@@ -5,6 +5,7 @@ d：{"mode": "fixed"=固定 / "order"=順番 / "random"=ランダム,
     "fav": true=お気に入りの完成文から, または "root" と "file" と "path"=その分類の中から,
     "name": [分類..., 題名]（固定のときに使う。場所からの道筋）}
 """
+import os
 import random
 
 from . import pb_data, pb_fav
@@ -32,6 +33,8 @@ def candidates(d):
         seen = set()
         return [(p, o) for p, o in out if not (tuple(p) in seen or seen.add(tuple(p)))]
     f = files.get((d.get("root"), d.get("file")))
+    if not f and d.get("file") == "sample-prompts.yaml":  # サンプルワークフロー用。自分のフォルダにないときは、付属の見本を使う
+        f = {"path": os.path.join(pb_data.SAMPLES_DIR, "Prompts", "sample-prompts.yaml")}
     return list(_walk(pb_data.find(pb_data.get_file(f["path"])["data"], d.get("path") or []), [])) if f else []
 
 

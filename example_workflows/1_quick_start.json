@@ -1,0 +1,244 @@
+{
+ "last_node_id": 5,
+ "last_link_id": 4,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "MarkdownNote",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    430,
+    430
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {
+    "Node name for S&R": "MarkdownNote"
+   },
+   "title": "Read me / 说明 / 説明",
+   "color": "#432",
+   "bgcolor": "#653",
+   "widgets_values": [
+    "# Quick start (no model needed)\n1. Press **Run**. The wildcards are expanded and shown on the right.\n2. Run again: the result changes each time.\n3. Click a section in **gx Prompt Builder** (green frame), open **gx Prompt Builder** in the left sidebar, then press **＋** on any line to add it.\n\n---\n# 快速入门（无需模型）\n1. 按 **运行**。通配符会展开并显示在右侧。\n2. 再运行一次，结果每次都不同。\n3. 点击 **gx Prompt Builder** 中的分区（出现绿框），打开左侧边栏的 **gx Prompt Builder**，在任意一行按 **＋** 即可添加。\n\n---\n# 最初の一歩（モデル不要）\n1. **実行** を押すと、ワイルドカードが展開されて右に出ます。\n2. もう一度実行すると、結果が変わります。\n3. **gx Prompt Builder** の欄をクリックして（緑の枠）、左のサイドバーの **gx Prompt Builder** で行の **＋** を押すと、その欄に入ります。"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "GxPromptBuilder",
+   "pos": [
+    470,
+    0
+   ],
+   "size": [
+    460,
+    640
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "positive_in",
+     "type": "STRING",
+     "link": null
+    },
+    {
+     "name": "negative_in",
+     "type": "STRING",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "positive",
+     "type": "STRING",
+     "links": [
+      1
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "negative",
+     "type": "STRING",
+     "links": [
+      2
+     ],
+     "slot_index": 1
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "GxPromptBuilder"
+   },
+   "widgets_values": [
+    "{\"sections\": [{\"name\": \"Quality\", \"neg\": false, \"items\": [{\"text\": \"masterpiece, best quality\", \"on\": true}]}, {\"name\": \"Subject\", \"neg\": false, \"items\": [{\"text\": \"1man, solo\", \"on\": true}, {\"text\": \"__SAMPLE/hair__\", \"on\": true}, {\"text\": \"__SAMPLE/outfit__\", \"on\": true}, {\"text\": \"__SAMPLE/pose__\", \"on\": true}]}, {\"name\": \"Scene\", \"neg\": false, \"items\": [{\"text\": \"__SAMPLE/scene__\", \"on\": true}]}, {\"name\": \"Negative\", \"neg\": true, \"items\": [{\"text\": \"worst quality, low quality\", \"on\": true}]}]}"
+   ]
+  },
+  {
+   "id": 3,
+   "type": "GxWildcardPrompt",
+   "pos": [
+    970,
+    0
+   ],
+   "size": [
+    460,
+    560
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "positive_in",
+     "type": "STRING",
+     "link": 1
+    },
+    {
+     "name": "negative_in",
+     "type": "STRING",
+     "link": 2
+    }
+   ],
+   "outputs": [
+    {
+     "name": "positive",
+     "type": "STRING",
+     "links": [
+      3
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "negative",
+     "type": "STRING",
+     "links": [
+      4
+     ],
+     "slot_index": 1
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "GxWildcardPrompt"
+   },
+   "widgets_values": [
+    "{\"sections\": [{\"name\": \"Positive\", \"neg\": false, \"items\": []}, {\"name\": \"Negative\", \"neg\": true, \"items\": []}]}",
+    0,
+    "randomize"
+   ]
+  },
+  {
+   "id": 4,
+   "type": "PreviewAny",
+   "pos": [
+    1470,
+    0
+   ],
+   "size": [
+    360,
+    170
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "source",
+     "type": "*",
+     "link": 3
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "title": "positive",
+   "widgets_values": []
+  },
+  {
+   "id": 5,
+   "type": "PreviewAny",
+   "pos": [
+    1470,
+    230
+   ],
+   "size": [
+    360,
+    170
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "source",
+     "type": "*",
+     "link": 4
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 0
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "title": "negative",
+   "widgets_values": []
+  }
+ ],
+ "links": [
+  [
+   1,
+   2,
+   0,
+   3,
+   0,
+   "STRING"
+  ],
+  [
+   2,
+   2,
+   1,
+   3,
+   1,
+   "STRING"
+  ],
+  [
+   3,
+   3,
+   0,
+   4,
+   0,
+   "STRING"
+  ],
+  [
+   4,
+   3,
+   1,
+   5,
+   0,
+   "STRING"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {},
+ "version": 0.4
+}

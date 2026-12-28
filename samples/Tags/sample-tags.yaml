@@ -1,17 +1,18 @@
-# 見本のタグ集です。「表示名: 値」の形で書くと、値だけがプロンプトに入ります。
 # Sample tags. With "label: value", only the value goes into the prompt.
-構図 / Framing:
-  全身 / full body: full body
-  上半身 / upper body: upper body
-  顔のアップ / close-up: close-up, portrait
-  下から / from below: from below
-  上から / from above: from above
-表情 / Expression:
-  笑顔 / smile: smile
-  真剣 / serious: serious
-  驚き / surprised: surprised, wide-eyed
-  眠そう / sleepy: sleepy, half-closed eyes
-画風 / Style:
-  水彩 / watercolor: watercolor \(medium\)
-  線画 / line art: lineart, monochrome
-  写真風 / photo: photorealistic
+# 見本のタグ集です。「表示名: 値」の形で書くと、値だけがプロンプトに入ります。
+# 标签示例。写成“显示名称: 值”时，只有值会进入提示词。
+Framing:
+  Full figure: full body
+  Half figure: upper body
+  Face: close-up, portrait
+  Low angle: from below
+  High angle: from above
+Expression:
+  smile: smile
+  serious: serious
+  surprised: surprised, wide-eyed
+  sleepy: sleepy, half-closed eyes
+Style:
+  watercolor: watercolor \(medium\)
+  line art: lineart, monochrome
+  photo: photorealistic

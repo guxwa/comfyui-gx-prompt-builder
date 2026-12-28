@@ -1,7 +1,7 @@
 // ComfyUI Prompt Builder - 用途別のノード（タグ用・ワイルドカード用・完成文用）
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { h, sectionBox, previewBox, upstreamText, joinParts, clean, rich, notifyChanged, autoFit, postJSON } from "./gx_pb_common.js";
+import { h, sectionBox, previewBox, upstreamText, joinParts, clean, rich, notifyChanged, autoFit, postJSON, tr, trRes, lang } from "./gx_pb_common.js";
 
 const PB = window.GxPromptBuilder;
 const wid = (node, name) => node.widgets?.find((w) => w.name === name);
@@ -34,10 +34,10 @@ function outBox(node) {
     if (!m?.gx_pos) return;
     const pos = m.gx_pos[0] || "", neg = m.gx_neg?.[0] || "";
     el.innerHTML = ""; el.style.display = "";
-    el.append(h("div", { class: "lbl" }, `前回の出力${m.gx_name ? `：${m.gx_name[0]}` : ""}`), h("div", {}, "ポジ：", rich(pos)));
-    if (neg) el.append(h("div", { class: "neg" }, "ネガ：", neg));
+    el.append(h("div", { class: "lbl" }, tr`前回の出力${m.gx_name ? tr`：${m.gx_name[0]}` : ""}`), h("div", {}, tr("ポジ："), rich(pos)));
+    if (neg) el.append(h("div", { class: "neg" }, tr("ネガ："), neg));
     const left = [...new Set(`${pos} ${neg}`.match(/__[^_\s][^\s]*?__/g) || [])];
-    if (left.length) el.append(h("div", { class: "warn" }, `見つからないワイルドカード：${left.join("、")}`));
+    if (left.length) el.append(h("div", { class: "warn" }, tr`見つからないワイルドカード：${left.join(tr("、"))}`));
     node._pbDone?.();
   };
   return el;
@@ -49,7 +49,7 @@ const NUM = {
   wild: { key: "n", def: 1, min: 1, max: 20, step: 1, title: "この行から選ぶ数" },
 };
 function listWidget(node, inputName, type, kind) {
-  const blank = () => ({ sections: [{ name: "ポジティブ", neg: false, items: [] }, { name: "ネガティブ", neg: true, items: [] }] });
+  const blank = () => ({ sections: [{ name: tr("ポジティブ"), neg: false, items: [] }, { name: tr("ネガティブ"), neg: true, items: [] }] });
   let state = blank();
   const wrap = h("div", { class: "pbs-wrap" }), scroll = h("div", { class: "pbs-scroll" });
   let boxes = [];
@@ -86,7 +86,7 @@ function listWidget(node, inputName, type, kind) {
   });
   build();
   // 「重複」の切り替えも、すぐプレビューに出す
-  setTimeout(() => { const u = wid(node, "unique"); if (u) { u.label = "同じタグ"; const cb = u.callback; u.callback = function () { cb?.apply(this, arguments); notifyChanged(node); }; } }, 0);
+  setTimeout(() => { const u = wid(node, "unique"); if (u) { u.label = tr("同じタグ"); Object.assign(u.options, { on: tr("消す"), off: tr("そのまま") }); const cb = u.callback; u.callback = function () { cb?.apply(this, arguments); notifyChanged(node); }; } }, 0);
   return { widget };
 }
 
@@ -96,9 +96,9 @@ const AFTER = { fixed: "fixed", order: "increment", random: "randomize" }; // �
 function pickWidget(node, inputName) {
   let d = { mode: "fixed" }, places = [], last = null;
   const wrap = h("div", { class: "pbs-wrap" }), scroll = h("div", { class: "pbs-scroll" });
-  const place = h("select", { class: "pbs-btn" }), mode = h("select", { class: "pbs-btn" }, Object.entries(MODES).map(([k, v]) => h("option", { value: k }, v)));
-  const name = h("select", { class: "pbs-btn" }), nameLbl = h("span", {}, "完成文"), show = h("div", { class: "pbs-out", style: "border:none;max-height:180px" });
-  scroll.append(h("div", { class: "pbs-pick" }, h("span", {}, "場所"), place, h("span", {}, "選び方"), mode, nameLbl, name), show);
+  const place = h("select", { class: "pbs-btn" }), mode = h("select", { class: "pbs-btn" }, Object.entries(MODES).map(([k, v]) => h("option", { value: k }, tr(v))));
+  const name = h("select", { class: "pbs-btn" }), nameLbl = h("span", {}, tr("完成文")), show = h("div", { class: "pbs-out", style: "border:none;max-height:180px" });
+  scroll.append(h("div", { class: "pbs-pick" }, h("span", {}, tr("場所")), place, h("span", {}, tr("選び方")), mode, nameLbl, name), show);
   const out = outBox(node);
   wrap.append(scroll, out);
   const fit = autoFit(node, wrap, scroll, 480);
@@ -106,16 +106,16 @@ function pickWidget(node, inputName) {
   const seed = () => Number(wid(node, "seed")?.value) || 0;
 
   async function loadPlaces() {
-    const r = await (await api.fetchApi("/gx_prompt_builder/places")).json();
+    const r = trRes(await (await api.fetchApi(`/gx_prompt_builder/places?lang=${lang()}`)).json());
     places = [{ fav: true, count: r.fav }, ...r.places];
     drawPlaces();
   }
   function drawPlaces() {
     const cur = d.fav || d.file ? keyOf(d) : "";
     place.innerHTML = "";
-    if (!cur) place.append(h("option", { value: "" }, "場所を選んでください"));
-    for (const p of places) place.append(h("option", { value: keyOf(p) }, p.fav ? `★ お気に入り（${p.count}）` : `${"　".repeat(p.path.length)}${p.path.at(-1) ?? p.file.replace(/\.ya?ml$/i, "")}（${p.count}）`));
-    if (cur && !places.some((p) => keyOf(p) === cur)) place.append(h("option", { value: cur }, "（見つかりません）"));
+    if (!cur) place.append(h("option", { value: "" }, tr("場所を選んでください")));
+    for (const p of places) place.append(h("option", { value: keyOf(p) }, p.fav ? tr`★ お気に入り（${p.count}）` : tr`${"　".repeat(p.path.length)}${p.path.at(-1) ?? p.file.replace(/\.ya?ml$/i, "")}（${p.count}）`));
+    if (cur && !places.some((p) => keyOf(p) === cur)) place.append(h("option", { value: cur }, tr("（見つかりません）")));
     place.value = cur;
   }
   let turn = 0;
@@ -124,22 +124,22 @@ function pickWidget(node, inputName) {
     mode.value = d.mode;
     const fixed = d.mode === "fixed";
     name.style.display = nameLbl.style.display = fixed ? "" : "none";
-    if (!d.fav && !d.file) { show.textContent = "場所と完成文を選んでください"; last = null; fit.schedule(); return; }
+    if (!d.fav && !d.file) { show.textContent = tr("場所と完成文を選んでください"); last = null; fit.schedule(); return; }
     let r; try { r = await postJSON("/gx_prompt_builder/pick", { pick: d, seed: seed() }); } catch (e) { r = { names: [], error: e.message }; }
     if (my !== turn) return;
     if (fixed) {
       const cur = JSON.stringify(d.name || []);
       name.innerHTML = "";
-      if (!r.names.some((n) => JSON.stringify(n) === cur)) name.append(h("option", { value: "" }, d.name ? "（見つかりません）" : "選んでください"));
+      if (!r.names.some((n) => JSON.stringify(n) === cur)) name.append(h("option", { value: "" }, d.name ? tr("（見つかりません）") : tr("選んでください")));
       for (const n of r.names) name.append(h("option", { value: JSON.stringify(n) }, n.map((x) => x.replace(/\.ya?ml$/i, "")).join(" / ")));
       name.value = r.names.some((n) => JSON.stringify(n) === cur) ? cur : "";
     }
     last = r.error ? null : r;
     show.innerHTML = "";
-    if (r.error) show.append(h("div", { class: fixed && !d.name ? "lbl" : "warn" }, fixed && !d.name ? "完成文を選んでください" : r.error));
+    if (r.error) show.append(h("div", { class: fixed && !d.name ? "lbl" : "warn" }, fixed && !d.name ? tr("完成文を選んでください") : r.error));
     else {
-      show.append(h("div", { class: "lbl" }, fixed ? "中身" : `次に出るもの：${r.name}（${r.count}件中 ${r.index + 1}番目）`), h("div", {}, "ポジ：", rich(r.pos)));
-      if (r.neg) show.append(h("div", { class: "neg" }, "ネガ：", rich(r.neg)));
+      show.append(h("div", { class: "lbl" }, fixed ? tr("中身") : tr`次に出るもの：${r.name}（${r.count}件中 ${r.index + 1}番目）`), h("div", {}, tr("ポジ："), rich(r.pos)));
+      if (r.neg) show.append(h("div", { class: "neg" }, tr("ネガ："), rich(r.neg)));
     }
     PB.refreshAll?.(); fit.schedule();
   }
@@ -168,7 +168,7 @@ function pickWidget(node, inputName) {
     getMinHeight: () => fit.height(), getMaxHeight: () => fit.height(),
   });
   drawPlaces(); loadPlaces().catch(() => { }); refresh();
-  setTimeout(() => { const e = wid(node, "expand"); if (e) e.label = "ワイルドカード展開"; const s = wid(node, "seed"); if (s) { const cb = s.callback; s.callback = function () { cb?.apply(this, arguments); refresh(); }; } }, 0);
+  setTimeout(() => { const e = wid(node, "expand"); if (e) { e.label = tr("ワイルドカード展開"); Object.assign(e.options, { on: tr("する"), off: tr("しない") }); } const s = wid(node, "seed"); if (s) { const cb = s.callback; s.callback = function () { cb?.apply(this, arguments); refresh(); }; } }, 0);
   return { widget };
 }
 

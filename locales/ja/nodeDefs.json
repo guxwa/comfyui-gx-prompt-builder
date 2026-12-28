@@ -1,0 +1,40 @@
+{
+  "GxPromptBuilder": {
+    "display_name": "gx Prompt Builder（まとめ）",
+    "description": "欄ごとに項目を選び、ポジティブとネガティブの文を出力します。"
+  },
+  "GxTagPrompt": {
+    "display_name": "gx Tag Prompt（タグ用）",
+    "description": "選んだタグを、強さを付けてそのまま出力します。ランダムな展開はしません。",
+    "inputs": {
+      "unique": {
+        "tooltip": "同じタグが2回出てきたら、後のほうを消します"
+      }
+    }
+  },
+  "GxWildcardPrompt": {
+    "display_name": "gx Wildcard Prompt（ワイルドカード用）",
+    "description": "ワイルドカードをこのノードで展開して出力します。前につないだ文の中のワイルドカードも展開します。",
+    "inputs": {
+      "seed": {
+        "tooltip": "同じ番号なら、同じ結果になります"
+      }
+    }
+  },
+  "GxSavedPrompt": {
+    "display_name": "gx Saved Prompt（完成文用）",
+    "description": "保存した完成文を選んで出力します（固定・順番・ランダム）。",
+    "inputs": {
+      "seed": {
+        "tooltip": "同じ番号なら、同じ結果になります"
+      },
+      "expand": {
+        "tooltip": "完成文の中のワイルドカードを展開します"
+      }
+    }
+  },
+  "GxPromptSection": {
+    "display_name": "gx Prompt Section（欄）",
+    "description": "前の欄の文に、この欄の項目をつなげて次へ渡します。"
+  }
+}

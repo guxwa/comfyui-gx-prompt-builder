@@ -7,7 +7,7 @@ import json
 import random
 import re
 
-from . import pb_data, pb_pick
+from . import pb_data, pb_i18n, pb_pick
 
 
 def _clean(t):
@@ -33,7 +33,7 @@ class GxPromptSection:
     RETURN_NAMES = ("text",)
     FUNCTION = "build"
     CATEGORY = "gx/Prompt Builder"
-    DESCRIPTION = "前の欄の文に、この欄の項目をつなげて次へ渡します。"
+    DESCRIPTION = "Adds the lines of this section after the text from the previous node."
 
     def build(self, items="[]", text_in=None):
         try:
@@ -92,7 +92,7 @@ class GxPromptBuilder:
     RETURN_NAMES = ("positive", "negative")
     FUNCTION = "build"
     CATEGORY = "gx/Prompt Builder"
-    DESCRIPTION = "欄ごとに項目を選び、ポジティブとネガティブの文を出力します。"
+    DESCRIPTION = "Build a prompt from free sections and output positive and negative text."
 
     def build(self, sections="{}", positive_in=None, negative_in=None):
         try:
@@ -165,14 +165,14 @@ class GxTagPrompt:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"tags": ("GXPB_TAGS", {"default": "{}"}),
-                             "unique": ("BOOLEAN", {"default": True, "label_on": "消す", "label_off": "そのまま", "tooltip": "同じタグが2回出てきたら、後のほうを消します"})},
+                             "unique": ("BOOLEAN", {"default": True, "label_on": "remove", "label_off": "keep", "tooltip": "Removes the later one when the same tag appears twice"})},
                 "optional": _LINKS}
 
     RETURN_TYPES = ("STRING", "STRING")
     RETURN_NAMES = ("positive", "negative")
     FUNCTION = "build"
     CATEGORY = "gx/Prompt Builder"
-    DESCRIPTION = "選んだタグを、強さを付けてそのまま出力します。ランダムな展開はしません。"
+    DESCRIPTION = "Outputs the chosen tags as they are, with a weight per row. Nothing is randomized."
 
     def build(self, tags="{}", unique=True, positive_in=None, negative_in=None):
         out = []
@@ -184,7 +184,7 @@ class GxTagPrompt:
 
 
 _SEED = ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "control_after_generate": True,
-                 "tooltip": "同じ番号なら、同じ結果になります"})
+                 "tooltip": "The same number gives the same result"})
 
 
 class GxWildcardPrompt:
@@ -198,7 +198,7 @@ class GxWildcardPrompt:
     RETURN_NAMES = ("positive", "negative")
     FUNCTION = "build"
     CATEGORY = "gx/Prompt Builder"
-    DESCRIPTION = "ワイルドカードをこのノードで展開して出力します。前につないだ文の中のワイルドカードも展開します。"
+    DESCRIPTION = "Expands wildcards in this node, including those in text from connected nodes."
 
     @classmethod
     def IS_CHANGED(cls, **_kw):
@@ -224,13 +224,13 @@ class GxSavedPrompt:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"pick": ("GXPB_PICK", {"default": "{}"}), "seed": _SEED,
-                             "expand": ("BOOLEAN", {"default": True, "label_on": "する", "label_off": "しない", "tooltip": "完成文の中のワイルドカードを展開します"})}}
+                             "expand": ("BOOLEAN", {"default": True, "label_on": "on", "label_off": "off", "tooltip": "Expands wildcards inside the saved prompt"})}}
 
     RETURN_TYPES = ("STRING", "STRING", "STRING")
     RETURN_NAMES = ("positive", "negative", "name")
     FUNCTION = "build"
     CATEGORY = "gx/Prompt Builder"
-    DESCRIPTION = "保存した完成文を選んで出力します（固定・順番・ランダム）。"
+    DESCRIPTION = "Outputs a saved prompt: fixed, in order, or random."
 
     @classmethod
     def IS_CHANGED(cls, **_kw):
@@ -241,7 +241,10 @@ class GxSavedPrompt:
             d = json.loads(pick) if isinstance(pick, str) else (pick or {})
         except Exception:
             d = {}
-        r = pb_pick.choose(d, seed)
+        try:
+            r = pb_pick.choose(d, seed)
+        except ValueError as e:
+            raise ValueError(pb_i18n.tr(str(e))) from None
         pos, neg = saved_text(r["prompt"])
         if expand:
             rng, idx = random.Random(seed), pb_data._wildcard_index()
@@ -260,6 +263,6 @@ def saved_text(o):
 
 NODE_CLASS_MAPPINGS = {"GxPromptBuilder": GxPromptBuilder, "GxTagPrompt": GxTagPrompt, "GxWildcardPrompt": GxWildcardPrompt,
                        "GxSavedPrompt": GxSavedPrompt, "GxPromptSection": GxPromptSection}
-NODE_DISPLAY_NAME_MAPPINGS = {"GxPromptBuilder": "gx Prompt Builder（まとめ）", "GxTagPrompt": "gx Tag Prompt（タグ用）",
-                              "GxWildcardPrompt": "gx Wildcard Prompt（ワイルドカード用）",
-                              "GxSavedPrompt": "gx Saved Prompt（完成文用）", "GxPromptSection": "gx Prompt Section（欄）"}
+NODE_DISPLAY_NAME_MAPPINGS = {"GxPromptBuilder": "gx Prompt Builder", "GxTagPrompt": "gx Tag Prompt",
+                              "GxWildcardPrompt": "gx Wildcard Prompt",
+                              "GxSavedPrompt": "gx Saved Prompt", "GxPromptSection": "gx Prompt Section"}

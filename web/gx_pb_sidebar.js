@@ -2,7 +2,7 @@
 // ワイルドカード・タグのファイルを、何階層でもたどって探す・プレビューする
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { h, askConfirm, notify, placePop, closePops, postJSON, FAV, favLoad, favDo, star } from "./gx_pb_common.js";
+import { h, askConfirm, notify, placePop, closePops, postJSON, FAV, favLoad, favDo, star, tr, trRes } from "./gx_pb_common.js";
 
 const STORE_KEY = "gxPromptBuilder.open"; // 開いている階層を覚えておく
 const DRAG_TYPE = "application/x-gx-prompt-builder"; // 欄へのドラッグ
@@ -12,7 +12,7 @@ function makeDraggable(el, text) {
 }
 
 // ---------- 小さな道具 ----------
-const getJSON = async (url, opt) => (await api.fetchApi(url, opt)).json();
+const getJSON = async (url, opt) => trRes(await (await api.fetchApi(url, opt)).json());
 const keyOf = (file, path) => (file.pre || "") + file.id + "\u0000" + path.join("\u0001"); // pre："fav"=お気に入りの中の表示
 
 let openSet = new Set();
@@ -25,23 +25,23 @@ function toast(root, msg) {
   clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 1400);
 }
 async function copy(root, text, label) {
-  try { await navigator.clipboard.writeText(text); toast(root, `コピーしました：${label || text.slice(0, 40)}`); }
-  catch { toast(root, "コピーできませんでした"); }
+  try { await navigator.clipboard.writeText(text); toast(root, tr`コピーしました：${label || text.slice(0, 40)}`); }
+  catch { toast(root, tr("コピーできませんでした")); }
 }
 
 // 送り先の欄（gx Prompt Section / gx Prompt Builder ノード）へ追加
 function addTo(root, text) {
   const PB = window.GxPromptBuilder;
-  if (PB?.addToTarget?.(text)) toast(root, `欄に追加しました：${text.slice(0, 40)}`);
-  else toast(root, "送り先の欄がありません。gx Prompt Section / gx Prompt Builder ノードの欄を1回クリックしてください");
+  if (PB?.addToTarget?.(text)) toast(root, tr`欄に追加しました：${text.slice(0, 40)}`);
+  else toast(root, tr("送り先の欄がありません。gx Prompt Section / gx Prompt Builder ノードの欄を1回クリックしてください"));
 }
 
 // 完成文を、gx Prompt Builder（まとめ）ノードに欄ごと呼び出す
 async function loadPrompt(root, p, file) {
   const r = (await window.GxPromptBuilder?.loadPrompt?.(p.sections, { name: p.name, category: p.mine ? p.path?.[0] : "", style: p.style, src: file && { root: file.root, file: file.name, path: p.path } })) || "none";
-  if (r === "ok") toast(root, `呼び出しました：${p.name}`);
-  else if (r === "none") toast(root, "まとめノードも完成文用ノードもありません。先にノードを置いてください");
-  else if (r === "many") toast(root, "まとめノードが複数あります。入れたいノードの欄を1回クリックしてください");
+  if (r === "ok") toast(root, tr`呼び出しました：${p.name}`);
+  else if (r === "none") toast(root, tr("まとめノードも完成文用ノードもありません。先にノードを置いてください"));
+  else if (r === "many") toast(root, tr("まとめノードが複数あります。入れたいノードの欄を1回クリックしてください"));
 }
 
 // ---------- ファイルの編集 ----------
@@ -52,7 +52,7 @@ const favOf = (file, path, type, name) => ({ type, root: file.root, file: file.n
 
 async function editDo(file, path, action, more, msg) {
   const r = await postJSON("/gx_prompt_builder/edit", { file: file.id, path, action, ...more });
-  if (r.error) { notify(`できませんでした：${r.error}`, "error"); return; }
+  if (r.error) { notify(tr`できませんでした：${r.error}`, "error"); return; }
   if (action === "rename") { // 開いていた階層を、新しい名前でも開いたままにする
     const a = keyOf({ id: file.id }, path), b = keyOf({ id: file.id }, r.path);
     for (const k of [...openSet]) for (const p of ["", "fav"]) if (k === p + a || k.startsWith(p + a + "\u0001")) { openSet.delete(k); openSet.add(p + b + k.slice((p + a).length)); }
@@ -60,7 +60,7 @@ async function editDo(file, path, action, more, msg) {
   }
   if (action === "group_add") { openSet.add(keyOf(file, r.path)); saveOpen(); }
   notify(msg);
-  if (r.reformatted) notify("ファイルの書き方が特別なため、全体を整え直しました。コメントは消えています（前の中身は控えにあります）", "warn");
+  if (r.reformatted) notify(tr("ファイルの書き方が特別なため、全体を整え直しました。コメントは消えています（前の中身は控えにあります）"), "warn");
   await favLoad();
   await window.GxPromptBuilder.promptsChanged?.();
 }
@@ -77,7 +77,7 @@ function askForm(anchor, title, fields, note, run) {
   const ok = async () => { if (busy) return; busy = true; const v = Object.fromEntries(Object.entries(ins).map(([k, e]) => [k, e.value.trim()])); closePops(); await run(v); };
   const pop = h("div", { class: "pbs-pop" }, h("div", { class: "row" }, h("b", {}, title)), note ? h("div", { class: "note" }, note) : null,
     fields.map((f) => h("div", { class: "row" }, h("label", {}, f.label), ins[f.key])),
-    h("div", { class: "row", style: "justify-content:flex-end" }, h("button", { class: "pbs-btn", onclick: closePops }, "やめる"), h("button", { class: "pbs-btn", onclick: ok }, "決定")));
+    h("div", { class: "row", style: "justify-content:flex-end" }, h("button", { class: "pbs-btn", onclick: closePops }, tr("やめる")), h("button", { class: "pbs-btn", onclick: ok }, tr("決定"))));
   pop.addEventListener("keydown", (e) => {
     e.stopPropagation();
     if (e.key === "Escape") closePops();
@@ -87,24 +87,24 @@ function askForm(anchor, title, fields, note, run) {
   const first = ins[fields[0].key]; first.focus(); first.select();
 }
 const btn = (text, title, run) => h("button", { class: "pb-btn", title, onclick: (ev) => { ev.stopPropagation(); run(ev.currentTarget); } }, text);
-const BACK_NOTE = "（あとで「控え」から戻せます）";
-const askDelete = (what, name, more = "") => askConfirm(`${what}の削除`, `この${what}をファイルから消しますか？${BACK_NOTE}${more}`, "delete", [name]);
+const backNote = () => tr("（あとで「控え」から戻せます）");
+const askDelete = (what, name, more = "") => askConfirm(tr`${what}の削除`, tr`この${what}をファイルから消しますか？${backNote()}${more}`, "delete", [name]);
 
 // 名前の変更・削除で、呼び出せなくなる所を知らせる
 async function refNote(file, path) {
   if (!file.wildcard) return "";
   const n = (await postJSON("/gx_prompt_builder/edit", { file: file.id, path, action: "refs" })).count || 0;
-  return n ? ` ほかの${n}か所で、この名前を呼び出しています。そこでは展開されなくなります。` : "";
+  return n ? tr` ほかの${n}か所で、この名前を呼び出しています。そこでは展開されなくなります。` : "";
 }
 const entryEditButtons = (file, e) => [
-  e.raw ? null : btn("✎", "この行を直す", (a) => askForm(a, "行を直す",
-    [{ key: "value", label: "中身", value: e.value, area: true }, ...(file.wildcard || isTxt(file) ? [] : [{ key: "label", label: "名前", value: e.label, hint: e.i == null ? "" : "空欄でもよい" }])], null,
-    (v) => editDo(file, e.path, "entry_set", { i: e.i, key: e.label, old: e.value, ...v }, "直しました"))),
-  btn("✕", "この行を消す", async () => { if (await askDelete("行", (e.label ? e.label + "：" : "") + e.value.slice(0, 120))) await editDo(file, e.path, "entry_del", { i: e.i, key: e.label, old: e.value }, "消しました"); }),
+  e.raw ? null : btn("✎", tr("この行を直す"), (a) => askForm(a, tr("行を直す"),
+    [{ key: "value", label: tr("中身"), value: e.value, area: true }, ...(file.wildcard || isTxt(file) ? [] : [{ key: "label", label: tr("名前"), value: e.label, hint: e.i == null ? "" : tr("空欄でもよい") }])], null,
+    (v) => editDo(file, e.path, "entry_set", { i: e.i, key: e.label, old: e.value, ...v }, tr("直しました")))),
+  btn("✕", tr("この行を消す"), async () => { if (await askDelete(tr("行"), (e.label ? e.label + tr("：") : "") + e.value.slice(0, 120))) await editDo(file, e.path, "entry_del", { i: e.i, key: e.label, old: e.value }, tr("消しました")); }),
 ];
 const groupEditButtons = (file, path, name, count) => [
-  btn("✎", "分類の名前を変える", async (a) => { const note = await refNote(file, path); askForm(a, "分類の名前を変える", [{ key: "name", label: "名前", value: name }], note, (v) => editDo(file, path, "rename", v, "名前を変えました")); }),
-  btn("✕", "この分類を、中身ごと消す", async () => { if (await askDelete("分類", `${name}（中の${count ?? ""}件も消えます）`, await refNote(file, path))) await editDo(file, path, "delete", {}, `消しました：${name}`); }),
+  btn("✎", tr("分類の名前を変える"), async (a) => { const note = await refNote(file, path); askForm(a, tr("分類の名前を変える"), [{ key: "name", label: tr("名前"), value: name }], note, (v) => editDo(file, path, "rename", v, tr("名前を変えました"))); }),
+  btn("✕", tr("この分類を、中身ごと消す"), async () => { if (await askDelete(tr("分類"), tr`${name}（中の${count ?? ""}件も消えます）`, await refNote(file, path))) await editDo(file, path, "delete", {}, tr`消しました：${name}`); }),
 ];
 // 今のまとめノードの中身を取り出す（なければ知らせる）
 function nodePrompt() {
@@ -113,9 +113,9 @@ function nodePrompt() {
   return { sections: p.sections, style: p.style };
 }
 const promptEditButtons = (file, p) => [
-  btn("上書き", "この完成文を、今のまとめノードの中身で置き換える", async () => { const c = nodePrompt(); if (c && await askConfirm("完成文の上書き", `今のまとめノードの中身で置き換えますか？${BACK_NOTE}`, "overwrite", [p.name])) await editDo(file, [...p.path, p.name], "prompt_set", c, "上書きしました"); }),
-  btn("✎", "完成文の名前を変える", (a) => askForm(a, "完成文の名前を変える", [{ key: "name", label: "名前", value: p.name }], null, (v) => editDo(file, [...p.path, p.name], "rename", v, "名前を変えました"))),
-  btn("✕", "この完成文を消す", async () => { if (await askDelete("完成文", p.name)) await editDo(file, [...p.path, p.name], "delete", {}, `消しました：${p.name}`); }),
+  btn(tr("上書き"), tr("この完成文を、今のまとめノードの中身で置き換える"), async () => { const c = nodePrompt(); if (c && await askConfirm(tr("完成文の上書き"), tr`今のまとめノードの中身で置き換えますか？${backNote()}`, "overwrite", [p.name])) await editDo(file, [...p.path, p.name], "prompt_set", c, tr("上書きしました")); }),
+  btn("✎", tr("完成文の名前を変える"), (a) => askForm(a, tr("完成文の名前を変える"), [{ key: "name", label: tr("名前"), value: p.name }], null, (v) => editDo(file, [...p.path, p.name], "rename", v, tr("名前を変えました")))),
+  btn("✕", tr("この完成文を消す"), async () => { if (await askDelete(tr("完成文"), p.name)) await editDo(file, [...p.path, p.name], "delete", {}, tr`消しました：${p.name}`); }),
 ];
 // 開いた階層の一番上に出す、足すためのボタン
 function addButtons(file, path, r) {
@@ -124,23 +124,23 @@ function addButtons(file, path, r) {
   const canLine = !file.prompts && (r.kind === "list" || !file.wildcard || (empty && path.length));
   const named = !file.wildcard && !isTxt(file);
   return h("div", { class: "pb-tools" },
-    canLine ? btn("＋行", "行を足す", (a) => askForm(a, "行を足す", [{ key: "value", label: "中身", area: true }, ...(named ? [{ key: "label", label: "名前", hint: r.kind === "list" ? "空欄でもよい" : "例：青い光" }] : [])], null, (v) => editDo(file, path, "entry_add", v, "足しました"))) : null,
-    canGroup ? btn("＋分類", "分類を足す", (a) => askForm(a, "分類を足す", [{ key: "name", label: "名前" }], file.wildcard ? "「親/子」のように / で区切ると、中の分類も一度に作れます。空白は _ に変わります" : null, (v) => editDo(file, path, "group_add", v, "分類を足しました"))) : null,
-    file.prompts ? btn("＋今のノード", "今のまとめノードの中身を、完成文として足す", (a) => { const c = nodePrompt(); if (c) askForm(a, "完成文を足す", [{ key: "name", label: "名前" }], null, (v) => editDo(file, path, "prompt_add", { ...c, ...v }, "完成文を足しました")); }) : null);
+    canLine ? btn(tr("＋行"), tr("行を足す"), (a) => askForm(a, tr("行を足す"), [{ key: "value", label: tr("中身"), area: true }, ...(named ? [{ key: "label", label: tr("名前"), hint: r.kind === "list" ? tr("空欄でもよい") : tr("例：青い光") }] : [])], null, (v) => editDo(file, path, "entry_add", v, tr("足しました")))) : null,
+    canGroup ? btn(tr("＋分類"), tr("分類を足す"), (a) => askForm(a, tr("分類を足す"), [{ key: "name", label: tr("名前") }], file.wildcard ? tr("「親/子」のように / で区切ると、中の分類も一度に作れます。空白は _ に変わります") : null, (v) => editDo(file, path, "group_add", v, tr("分類を足しました")))) : null,
+    file.prompts ? btn(tr("＋今のノード"), tr("今のまとめノードの中身を、完成文として足す"), (a) => { const c = nodePrompt(); if (c) askForm(a, tr("完成文を足す"), [{ key: "name", label: tr("名前") }], null, (v) => editDo(file, path, "prompt_add", { ...c, ...v }, tr("完成文を足しました"))); }) : null);
 }
 // 控えの一覧
 async function openBackups(file, anchor) {
   closePops();
   const r = await getJSON(`/gx_prompt_builder/backups?file=${encodeURIComponent(file.id)}`);
-  const pop = h("div", { class: "pbs-pop" }, h("div", { class: "row" }, h("b", {}, `${file.name} の控え`)),
-    h("div", { class: "note" }, "書き換える前の中身です。新しいものから10回分まで残ります"));
-  if (!r.backups.length) pop.append(h("div", { class: "note" }, "まだありません"));
-  for (const b of r.backups) pop.append(h("div", { class: "row" }, h("span", {}, `${b.time}（${b.count ?? "?"}件）`), btn("戻す", "この中身に戻す", async () => {
+  const pop = h("div", { class: "pbs-pop" }, h("div", { class: "row" }, h("b", {}, tr`${file.name} の控え`)),
+    h("div", { class: "note" }, tr("書き換える前の中身です。新しいものから10回分まで残ります")));
+  if (!r.backups.length) pop.append(h("div", { class: "note" }, tr("まだありません")));
+  for (const b of r.backups) pop.append(h("div", { class: "row" }, h("span", {}, tr`${b.time}（${b.count ?? "?"}件）`), btn(tr("戻す"), tr("この中身に戻す"), async () => {
     closePops();
-    if (!(await askConfirm("控えに戻す", "この控えの中身に戻しますか？今の中身も控えに残ります。", "overwrite", [b.time]))) return;
+    if (!(await askConfirm(tr("控えに戻す"), tr("この控えの中身に戻しますか？今の中身も控えに残ります。"), "overwrite", [b.time]))) return;
     const x = await postJSON("/gx_prompt_builder/restore", { file: file.id, id: b.id });
-    if (x.error) { notify(`戻せませんでした：${x.error}`, "error"); return; }
-    notify("戻しました"); await favLoad(); await window.GxPromptBuilder.promptsChanged?.();
+    if (x.error) { notify(tr`戻せませんでした：${x.error}`, "error"); return; }
+    notify(tr("戻しました")); await favLoad(); await window.GxPromptBuilder.promptsChanged?.();
   })));
   placePop(pop, anchor);
 }
@@ -150,15 +150,15 @@ const KINDS = { wildcard: "ワイルドカード", tag: "タグ", prompts: "完�
 async function openSettings(anchor) {
   closePops();
   const s = await getJSON("/gx_prompt_builder/settings");
-  if (!s.editable) { notify("設定は、ComfyUI を動かしているPCの画面から変えてください", "warn"); return; }
+  if (!s.editable) { notify(tr("設定は、ComfyUI を動かしているPCの画面から変えてください"), "warn"); return; }
   const list = h("div", {}), rows = [];
   const add = (r) => {
-    const label = h("input", { class: "pbs-input", style: "min-width:0;flex:0 0 100px", placeholder: "表示名" }), path = h("input", { class: "pbs-input", style: "min-width:260px", placeholder: "例：C:\\prompts\\Wildcards" });
-    const kind = h("select", { class: "pbs-btn" }, Object.entries(KINDS).map(([k, v]) => h("option", { value: k }, v)));
+    const label = h("input", { class: "pbs-input", style: "min-width:0;flex:0 0 100px", placeholder: tr("表示名") }), path = h("input", { class: "pbs-input", style: "min-width:260px", placeholder: tr("例：C:\\prompts\\Wildcards") });
+    const kind = h("select", { class: "pbs-btn" }, Object.entries(KINDS).map(([k, v]) => h("option", { value: k }, tr(v))));
     label.value = r.label; path.value = r.path; kind.value = r.kind;
     const one = { get: () => ({ label: label.value, path: path.value, kind: kind.value }) };
-    const el = h("div", { class: "row" }, kind, label, path, r.path && !r.exists ? h("span", { class: "pb-warn", style: "flex:none" }, "ありません") : null,
-      btn("✕", "一覧から外す（フォルダの中身は消えません）", () => { rows.splice(rows.indexOf(one), 1); el.remove(); }));
+    const el = h("div", { class: "row" }, kind, label, path, r.path && !r.exists ? h("span", { class: "pb-warn", style: "flex:none" }, tr("ありません")) : null,
+      btn("✕", tr("一覧から外す（フォルダの中身は消えません）"), () => { rows.splice(rows.indexOf(one), 1); el.remove(); }));
     rows.push(one); list.append(el);
   };
   const save = async () => {
@@ -166,18 +166,18 @@ async function openSettings(anchor) {
     let r = await postJSON("/gx_prompt_builder/settings", { roots });
     if (r.missing) {
       closePops();
-      if (!(await askConfirm("フォルダの作成", "このフォルダはまだありません。作りますか？", "default", r.missing))) return;
+      if (!(await askConfirm(tr("フォルダの作成"), tr("このフォルダはまだありません。作りますか？"), "default", r.missing))) return;
       r = await postJSON("/gx_prompt_builder/settings", { roots, create: true });
     }
     if (r.error) { notify(r.error, "error"); return; }
-    closePops(); notify("設定を保存しました"); await favLoad(); await window.GxPromptBuilder.promptsChanged?.();
+    closePops(); notify(tr("設定を保存しました")); await favLoad(); await window.GxPromptBuilder.promptsChanged?.();
   };
   s.roots.forEach(add);
-  const pop = h("div", { class: "pbs-pop", style: "max-width:min(720px,95vw)" }, h("div", { class: "row" }, h("b", {}, "読み込むフォルダ")),
-    h("div", { class: "note", style: "max-width:none" }, "YAML か TXT のあるフォルダを指定します。一覧から外しても、フォルダの中身は消えません"), list,
-    h("div", { class: "row" }, btn("＋フォルダ", "読み込むフォルダを足す", () => add({ label: "", path: "", kind: "wildcard", exists: true })), h("span", {}),
-      h("button", { class: "pbs-btn", onclick: closePops }, "やめる"), h("button", { class: "pbs-btn", onclick: save }, "保存")),
-    h("div", { class: "note", style: "max-width:none" }, `設定ファイル：${s.file}`));
+  const pop = h("div", { class: "pbs-pop", style: "max-width:min(720px,95vw)" }, h("div", { class: "row" }, h("b", {}, tr("読み込むフォルダ"))),
+    h("div", { class: "note", style: "max-width:none" }, tr("YAML か TXT のあるフォルダを指定します。一覧から外しても、フォルダの中身は消えません")), list,
+    h("div", { class: "row" }, btn(tr("＋フォルダ"), tr("読み込むフォルダを足す"), () => add({ label: "", path: "", kind: "wildcard", exists: true })), h("span", {}),
+      h("button", { class: "pbs-btn", onclick: closePops }, tr("やめる")), h("button", { class: "pbs-btn", onclick: save }, tr("保存"))),
+    h("div", { class: "note", style: "max-width:none" }, tr`設定ファイル：${s.file}`));
   pop.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closePops(); });
   placePop(pop, anchor);
 }
@@ -259,8 +259,8 @@ async function showSamples(root, holder, text) {
   holder.innerHTML = "…";
   const r = await getJSON("/gx_prompt_builder/expand", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, n: 3 }) });
   holder.innerHTML = "";
-  holder.append(h("div", { class: "head" }, h("span", {}, "展開の例（毎回変わります）"),
-    h("button", { class: "pb-btn", title: "展開の例を閉じる", onclick: (ev) => { ev.stopPropagation(); holder.style.display = "none"; } }, "✕ 閉じる")));
+  holder.append(h("div", { class: "head" }, h("span", {}, tr("展開の例（毎回変わります）")),
+    h("button", { class: "pb-btn", title: tr("展開の例を閉じる"), onclick: (ev) => { ev.stopPropagation(); holder.style.display = "none"; } }, tr("✕ 閉じる"))));
   for (const s of r.samples) holder.append(h("div", {}, richText(s)));
 }
 
@@ -272,8 +272,8 @@ function entryRow(root, e, file, fav) { // fav：お気に入りの中の表示
   const row = h("div", { class: "pb-entry", title: e.value }, e.raw ? null : star(() => line), text);
   if (EDIT && file && !fav) row.append(...entryEditButtons(file, e).filter(Boolean));
   else {
-    row.append(btn("＋", "送り先の欄に追加（固定の文）", () => addTo(root, e.value)), btn("📋", "この文をコピー", () => copy(root, e.value)));
-    if (/__\S+?__|\{[^{}]*\}/.test(e.value)) row.append(btn("🎲", "ワイルドカードを試しに展開", () => { samples.style.display = "block"; showSamples(root, samples, e.value); }));
+    row.append(btn("＋", tr("送り先の欄に追加（固定の文）"), () => addTo(root, e.value)), btn("📋", tr("この文をコピー"), () => copy(root, e.value)));
+    if (/__\S+?__|\{[^{}]*\}/.test(e.value)) row.append(btn("🎲", tr("ワイルドカードを試しに展開"), () => { samples.style.display = "block"; showSamples(root, samples, e.value); }));
   }
   row.addEventListener("click", () => row.classList.toggle("open")); // クリックで全文表示
   makeDraggable(row, e.value); // 欄へドラッグできる
@@ -287,7 +287,7 @@ function promptRow(root, p, file, fav) {
   const nm = h("span", { class: "pb-name", title: p.name }); addHL(nm, p.name);
   const row = h("div", { class: "pb-row" }, caret, star(() => favOf(file, [...p.path, p.name], "prompt", p.name)), "📄", nm);
   if (EDIT && !fav) row.append(...promptEditButtons(file, p));
-  else row.append(btn("呼び出す", "まとめノードに欄の構成ごと入れる（完成文用ノードをクリックしてあれば、そちらで選ぶ）", () => loadPrompt(root, p, file)));
+  else row.append(btn(tr("呼び出す"), tr("まとめノードに欄の構成ごと入れる（完成文用ノードをクリックしてあれば、そちらで選ぶ）"), () => loadPrompt(root, p, file)));
   row.addEventListener("click", () => {
     const show = detail.style.display === "none";
     detail.style.display = show ? "block" : "none"; caret.textContent = show ? "▾" : "▸";
@@ -313,16 +313,16 @@ function groupRow(root, file, path, name, count, isWildcard, leaf) {
   const nm = h("span", { class: "pb-name", title: name }); addHL(nm, name);
   const row = h("div", { class: "pb-row" }, caret, star(() => favOf(file, path, "group", name)), nm,
     count != null ? h("span", { class: "pb-count" }, String(count)) : null);
-  if (EDIT && !file.pre) row.append(...(path.length ? groupEditButtons(file, path, name, count) : [btn("控え", "書き換える前の中身に戻す", (a) => openBackups(file, a))]));
+  if (EDIT && !file.pre) row.append(...(path.length ? groupEditButtons(file, path, name, count) : [btn(tr("控え"), tr("書き換える前の中身に戻す"), (a) => openBackups(file, a))]));
   // ワイルドカードとして呼べる階層(リスト)なら、呼び出し名のコピーと試し展開のボタン
   if (isWildcard && leaf && path.length) {
     const ref = `__${path.join("/")}__`;
     makeDraggable(row, ref);
     const samples = h("div", { class: "pb-samples", style: "display:none" });
     if (!EDIT || file.pre) row.append(
-      h("button", { class: "pb-btn", title: `${ref} を送り先の欄に追加（毎回ランダム）`, onclick: (ev) => { ev.stopPropagation(); addTo(root, ref); } }, "＋__"),
-      h("button", { class: "pb-btn", title: `${ref} をコピー`, onclick: (ev) => { ev.stopPropagation(); copy(root, ref); } }, "📋__"),
-      h("button", { class: "pb-btn", title: "試しに展開", onclick: (ev) => { ev.stopPropagation(); samples.style.display = "block"; showSamples(root, samples, ref); } }, "🎲"));
+      h("button", { class: "pb-btn", title: tr`${ref} を送り先の欄に追加（毎回ランダム）`, onclick: (ev) => { ev.stopPropagation(); addTo(root, ref); } }, "＋__"),
+      h("button", { class: "pb-btn", title: tr`${ref} をコピー`, onclick: (ev) => { ev.stopPropagation(); copy(root, ref); } }, "📋__"),
+      h("button", { class: "pb-btn", title: tr("試しに展開"), onclick: (ev) => { ev.stopPropagation(); samples.style.display = "block"; showSamples(root, samples, ref); } }, "🎲"));
     const wrap = h("div", {}, row, samples, kids);
     bindToggle(root, file, path, k, row, caret, kids, isWildcard);
     return wrap;
@@ -353,15 +353,15 @@ async function fillNode(root, file, path, kids, isWildcard) {
   for (const g of r.groups) kids.append(groupRow(root, file, [...path, g.name], g.name, g.count, isWildcard, g.leaf));
   for (const p of r.prompts) kids.append(promptRow(root, p, file, !!file.pre));
   for (const e of r.entries) kids.append(entryRow(root, { ...e, path }, file, !!file.pre));
-  if (!r.groups.length && !r.entries.length && !r.prompts.length) kids.append(h("div", { class: "pb-warn" }, "（空です）"));
+  if (!r.groups.length && !r.entries.length && !r.prompts.length) kids.append(h("div", { class: "pb-warn" }, tr("（空です）")));
 }
 
 // ---------- お気に入りの表示 ----------
 const FAV_DRAG = "application/x-gx-pb-favorite";
 function renderFav(root, box) {
   box.innerHTML = "";
-  const nameForm = (a, f) => askForm(a, f ? "フォルダの名前を変える" : "フォルダを作る", [{ key: "name", label: "名前", value: f?.name }], null, (v) => favDo({ action: f ? "folder_rename" : "folder_add", id: f?.id, ...v }));
-  box.append(h("div", { class: "pb-favhead" }, h("span", {}, `★ お気に入り（${FAV.items.length}）`), btn("＋フォルダ", "お気に入りを分けるフォルダを作る", (a) => nameForm(a))));
+  const nameForm = (a, f) => askForm(a, f ? tr("フォルダの名前を変える") : tr("フォルダを作る"), [{ key: "name", label: tr("名前"), value: f?.name }], null, (v) => favDo({ action: f ? "folder_rename" : "folder_add", id: f?.id, ...v }));
+  box.append(h("div", { class: "pb-favhead" }, h("span", {}, tr`★ お気に入り（${FAV.items.length}）`), btn(tr("＋フォルダ"), tr("お気に入りを分けるフォルダを作る"), (a) => nameForm(a))));
   // 落とした所へ動かす（folder の中の、before の前。なければ最後）
   const drop = (el, cls, folder, before) => {
     const has = (e) => e.dataTransfer.types.includes(FAV_DRAG);
@@ -373,7 +373,7 @@ function renderFav(root, box) {
     let el;
     const file = it.fid ? { ...FILES.get(it.fid), id: it.fid, root: it.root, name: it.file, wildcard: it.wildcard, prompts: it.prompts, pre: "fav" } : null;
     if (it.type === "line") el = entryRow(root, { label: it.name, value: it.value }, null, true);
-    else if (!file) el = h("div", {}, h("div", { class: "pb-row" }, star(() => it), h("span", { class: "pb-name pb-warn", title: `${it.file} / ${it.path.join(" / ")}` }, `${it.name}（元がありません）`)));
+    else if (!file) el = h("div", {}, h("div", { class: "pb-row" }, star(() => it), h("span", { class: "pb-name pb-warn", title: `${it.file} / ${it.path.join(" / ")}` }, tr`${it.name}（元がありません）`)));
     else if (it.type === "prompt") el = promptRow(root, { name: it.name, sections: it.sections, style: it.style, path: it.path.slice(0, -1) }, file, true);
     else el = groupRow(root, file, it.path, it.name, it.count, it.wildcard, it.leaf);
     const row = el.firstElementChild;
@@ -385,20 +385,20 @@ function renderFav(root, box) {
   };
   for (const f of FAV.folders) {
     const k = "favfolder\u0000" + f.id, items = FAV.items.filter((x) => x.folder === f.id);
-    const kids = h("div", { class: "pb-kids" }, items.length ? items.map(itemEl) : h("div", { class: "pb-warn" }, "（ここへドラッグで入れられます）"));
+    const kids = h("div", { class: "pb-kids" }, items.length ? items.map(itemEl) : h("div", { class: "pb-warn" }, tr("（ここへドラッグで入れられます）")));
     const caret = h("span", { class: "pb-caret" });
     const show = () => { kids.style.display = openSet.has(k) ? "block" : "none"; caret.textContent = openSet.has(k) ? "▾" : "▸"; };
     const row = h("div", { class: "pb-row" }, caret, "📁", h("span", { class: "pb-name" }, f.name), h("span", { class: "pb-count" }, String(items.length)));
-    if (EDIT) row.append(btn("↑", "上へ", () => favDo({ action: "folder_move", id: f.id, d: -1 })), btn("↓", "下へ", () => favDo({ action: "folder_move", id: f.id, d: 1 })),
-      btn("✎", "フォルダの名前を変える", (a) => nameForm(a, f)),
-      btn("✕", "フォルダを消す", async () => { if (await askConfirm("フォルダの削除", "このフォルダを消しますか？中のお気に入りは消えず、フォルダの外に出ます。", "delete", [f.name])) favDo({ action: "folder_delete", id: f.id }); }));
+    if (EDIT) row.append(btn("↑", tr("上へ"), () => favDo({ action: "folder_move", id: f.id, d: -1 })), btn("↓", tr("下へ"), () => favDo({ action: "folder_move", id: f.id, d: 1 })),
+      btn("✎", tr("フォルダの名前を変える"), (a) => nameForm(a, f)),
+      btn("✕", tr("フォルダを消す"), async () => { if (await askConfirm(tr("フォルダの削除"), tr("このフォルダを消しますか？中のお気に入りは消えず、フォルダの外に出ます。"), "delete", [f.name])) favDo({ action: "folder_delete", id: f.id }); }));
     row.addEventListener("click", () => { if (openSet.has(k)) openSet.delete(k); else openSet.add(k); saveOpen(); show(); });
     drop(row, "pb-into", f.id, null);
     show(); box.append(row, kids);
   }
   const rest = FAV.items.filter((x) => !FAV.folders.some((f) => f.id === x.folder));
   for (const it of rest) box.append(itemEl(it));
-  if (!FAV.items.length) box.append(h("div", { class: "pb-warn" }, "☆を押すと、ここに集まります"));
+  if (!FAV.items.length) box.append(h("div", { class: "pb-warn" }, tr("☆を押すと、ここに集まります")));
   drop(box, "pb-into", null, null);
 }
 
@@ -413,12 +413,12 @@ async function renderTree(root, body) {
   body.innerHTML = "";
   const box = h("div", { class: "pb-fav" }); body.append(box);
   (window.GxPromptBuilder.favChanged = () => { if (box.isConnected) renderFav(root, box); })();
-  if (!r.files.length) { body.append(h("div", { class: "pb-warn" }, "ファイルが見つかりません。上の ⚙ で、読み込むフォルダを確認してください。")); return; }
+  if (!r.files.length) { body.append(h("div", { class: "pb-warn" }, tr("ファイルが見つかりません。上の ⚙ で、読み込むフォルダを確認してください。"))); return; }
   let lastRoot = null;
   for (const f of r.files) {
     if (f.root !== lastRoot) { body.append(h("div", { class: "pb-rootlabel" }, f.root)); lastRoot = f.root; }
     const el = groupRow(root, f, [], f.name.replace(/\.(ya?ml|txt)$/i, ""), f.count, f.wildcard, false);
-    if (f.error) el.append(h("div", { class: "pb-err" }, "読み込めません：" + f.error));
+    if (f.error) el.append(h("div", { class: "pb-err" }, tr("読み込めません：") + f.error));
     body.append(el);
   }
 }
@@ -448,30 +448,30 @@ function hitGroup(root, file, path, node) {
   const kids = h("div", { class: "pb-kids" });
   const caret = h("span", { class: "pb-caret" }, "▾");
   const nm = h("span", { class: "pb-name", title: node.name }); addHL(nm, node.name);
-  const row = h("div", { class: "pb-row" }, caret, star(() => favOf(file, path, "group", node.name)), nm, h("span", { class: "pb-count" }, `${node.count}件一致`));
+  const row = h("div", { class: "pb-row" }, caret, star(() => favOf(file, path, "group", node.name)), nm, h("span", { class: "pb-count" }, tr`${node.count}件一致`));
   // 「全部」：この分類の中身をすべて表示（検索結果のまま）
   let full = false;
   const fullBtn = h("button", {
-    class: "pb-btn", title: "この分類の中身をすべて表示／一致したものだけに戻す", onclick: async (ev) => {
-      ev.stopPropagation(); full = !full; fullBtn.textContent = full ? "一致のみ" : "全部";
+    class: "pb-btn", title: tr("この分類の中身をすべて表示／一致したものだけに戻す"), onclick: async (ev) => {
+      ev.stopPropagation(); full = !full; fullBtn.textContent = full ? tr("一致のみ") : tr("全部");
       kids.style.display = "block"; caret.textContent = "▾";
       if (full) { await fillNode(root, file, path, kids, wildcard); } else fillHits();
     }
-  }, "全部");
+  }, tr("全部"));
   row.append(fullBtn);
   if (EDIT && path.length) row.append(...groupEditButtons(file, path, node.name, node.total));
   if (!EDIT && wildcard && path.length > 1 && (node.entries.length || node.leaf)) {
     const ref = `__${path.join("/")}__`;
     makeDraggable(row, ref);
-    row.append(h("button", { class: "pb-btn", title: `${ref} を送り先の欄に追加（毎回ランダム）`, onclick: (ev) => { ev.stopPropagation(); addTo(root, ref); } }, "＋__"));
-    row.append(h("button", { class: "pb-btn", title: `${ref} をコピー`, onclick: (ev) => { ev.stopPropagation(); copy(root, ref); } }, "📋__"));
+    row.append(h("button", { class: "pb-btn", title: tr`${ref} を送り先の欄に追加（毎回ランダム）`, onclick: (ev) => { ev.stopPropagation(); addTo(root, ref); } }, "＋__"));
+    row.append(h("button", { class: "pb-btn", title: tr`${ref} をコピー`, onclick: (ev) => { ev.stopPropagation(); copy(root, ref); } }, "📋__"));
   }
   const fillHits = () => {
     kids.innerHTML = "";
     for (const [seg, child] of node.kids) kids.append(hitGroup(root, file, [...path, seg], child));
     for (const p of node.prompts) kids.append(promptRow(root, p, file));
     for (const e of node.entries) kids.append(entryRow(root, e, file));
-    if (!node.kids.size && !node.entries.length && !node.prompts.length) kids.append(h("div", { class: "pb-warn" }, "（分類名が一致。「全部」で中身を表示）"));
+    if (!node.kids.size && !node.entries.length && !node.prompts.length) kids.append(h("div", { class: "pb-warn" }, tr("（分類名が一致。「全部」で中身を表示）")));
   };
   fillHits();
   row.addEventListener("click", () => {
@@ -482,13 +482,13 @@ function hitGroup(root, file, path, node) {
 }
 
 async function renderSearch(root, body, q) {
-  body.innerHTML = "検索中…";
+  body.innerHTML = tr("検索中…");
   await loadFiles();
   const LIMIT = 500;
   const r = await getJSON(`/gx_prompt_builder/search?q=${encodeURIComponent(q)}&limit=${LIMIT}`);
   HL = q.toLowerCase().split(/\s+/).filter(Boolean);
   body.innerHTML = "";
-  body.append(h("div", { class: "pb-rootlabel" }, `${r.hits.length}件${r.hits.length >= LIMIT ? `（多いので${LIMIT}件まで）` : ""}`));
+  body.append(h("div", { class: "pb-rootlabel" }, tr`${r.hits.length}件${r.hits.length >= LIMIT ? tr`（多いので${LIMIT}件まで）` : ""}`));
   const tree = buildHitTree(r.hits);
   for (const [fid, f] of tree) {
     const fnode = { name: f.name.replace(/\.(ya?ml|txt)$/i, ""), kids: f.kids, entries: f.entries, prompts: f.prompts, count: f.count };
@@ -506,7 +506,7 @@ app.registerExtension({
       id: "gx-prompt-builder",
       icon: "pi pi-sitemap",
       title: "gx Prompt Builder",
-      tooltip: "プロンプト素材を探す",
+      tooltip: tr("プロンプト素材を探す"),
       type: "custom",
       render: (el) => {
         el.innerHTML = "";
@@ -515,16 +515,16 @@ app.registerExtension({
         // 検索語があれば検索結果、なければ木を表示
         const show = () => { if (search.value.trim()) return renderSearch(root, body, search.value); HL = []; return renderTree(root, body); };
         const search = h("input", {
-          type: "search", placeholder: "検索（スペースで区切ると全部を含むもの）",
+          type: "search", placeholder: tr("検索（スペースで区切ると全部を含むもの）"),
           oninput: () => { clearTimeout(tm); tm = setTimeout(show, 300); }
         });
-        const editBtn = btn("編集", "行・分類・完成文を足す、直す、消すボタンを出す", () => { EDIT = !EDIT; editBtn.classList.toggle("on", EDIT); editBtn.textContent = EDIT ? "編集中" : "編集"; keepPos(); });
-        if (EDIT) { editBtn.classList.add("on"); editBtn.textContent = "編集中"; }
+        const editBtn = btn(tr("編集"), tr("行・分類・完成文を足す、直す、消すボタンを出す"), () => { EDIT = !EDIT; editBtn.classList.toggle("on", EDIT); editBtn.textContent = EDIT ? tr("編集中") : tr("編集"); keepPos(); });
+        if (EDIT) { editBtn.classList.add("on"); editBtn.textContent = tr("編集中"); }
         const root = h("div", { class: "pb-root", style: "position:relative" },
           h("div", { class: "pb-head" }, search,
-            h("button", { class: "pb-btn", title: "開いている階層をすべて閉じる", onclick: () => { openSet.clear(); saveOpen(); renderTree(root, body); } }, "全部閉じる"),
-            h("button", { class: "pb-btn", title: "ファイルを読み直す", onclick: () => { favLoad(); show(); } }, "↻"),
-            editBtn, btn("⚙", "読み込むフォルダを変える", (a) => openSettings(a))),
+            h("button", { class: "pb-btn", title: tr("開いている階層をすべて閉じる"), onclick: () => { openSet.clear(); saveOpen(); renderTree(root, body); } }, tr("全部閉じる")),
+            h("button", { class: "pb-btn", title: tr("ファイルを読み直す"), onclick: () => { favLoad(); show(); } }, "↻"),
+            editBtn, btn("⚙", tr("読み込むフォルダを変える"), (a) => openSettings(a))),
           body, h("div", { class: "pb-toast" }));
         el.append(root);
         // 完成文の保存・削除のあとに、見ていた位置のまま表示を新しくする

@@ -1,10 +1,12 @@
 # comfyui-gx-prompt-builder
 
-[日本語](README.ja.md)
+[中文](README.zh.md) | [日本語](README.ja.md) | **[Tutorial](docs/TUTORIAL.md)**
 
 A prompt-building toolkit for ComfyUI. Browse your wildcard and tag files (YAML / TXT) in a sidebar, collect lines into named sections, and output positive and negative prompts.
 
-> **Note:** The interface is currently in Japanese. The table under [Interface words](#interface-words) lists what the main buttons mean.
+![Overview](docs/images/overview_en.png)
+
+The interface follows your ComfyUI language: English, Simplified Chinese, Traditional Chinese or Japanese. Other languages show English.
 
 ## Install
 ```
@@ -16,11 +18,15 @@ Restart ComfyUI. There is nothing else to install.
 On first use, sample wildcards, tags and prompts are copied to `user/gx-prompt-builder` inside your ComfyUI folder, so you can try everything right away.
 
 ## Quick start
-1. Add the node **gx Prompt Builder** (menu: gx / Prompt Builder).
-2. Click a section in the node. The green frame marks where new lines go.
-3. Open **gx Prompt Builder** in the left sidebar, open a file, and press **＋** (or drag a line onto the node).
-4. Connect `positive` and `negative` to your text encoders.
-5. If you use wildcards, pass the text through **gx Wildcard Prompt**, which expands them.
+Open **Templates** in the left sidebar of ComfyUI, choose **comfyui-gx-prompt-builder**, and open a sample workflow:
+
+| Workflow | What it shows | Model |
+|---|---|---|
+| `1_quick_start` | Sections and wildcards | Not needed |
+| `2_text_to_image_sdxl` | A full image workflow for Illustrious / SDXL | Your own SDXL checkpoint |
+| `3_tags_and_saved_prompts` | Tag weights and saved prompts in order | Not needed |
+
+The [tutorial](docs/TUTORIAL.md) explains each step.
 
 To load your own folders, press **⚙** in the sidebar. For safety, folders can only be changed from the PC that runs ComfyUI.
 
@@ -77,19 +83,6 @@ Settings are saved in `user/gx-prompt-builder/settings.json`. A `settings.json` 
 | `roots[].wildcard` | `true`: lines can be called as `__name__` |
 | `roots[].prompts` | `true`: the folder holds finished prompts |
 | `presets_dir` | Where presets, favorites, template changes and backups are saved |
-
-## Interface words
-| Japanese | English |
-|---|---|
-| 欄 | Section |
-| ひな形 | Template |
-| つなぎ：タグ / 文章 | Join: tags / prose |
-| 保存 / 呼出 | Save / Load |
-| 完成文 | Finished (saved) prompt |
-| お気に入り | Favorites |
-| 編集 | Edit files |
-| 控え | Backups |
-| 固定 / 順番 / ランダム | Fixed / In order / Random |
 
 ## License
 MIT

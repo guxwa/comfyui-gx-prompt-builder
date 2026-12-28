@@ -1,9 +1,15 @@
 # comfyui-gx-prompt-builder
 
-[English](README.md)
+[English](README.md) | [中文](README.zh.md) | **[チュートリアル](docs/TUTORIAL.ja.md)**
 
 ComfyUI 用のプロンプト組み立てツールです。
 ワイルドカードやタグ集（YAML / TXT）を左のサイドバーで探し、欄ごとに組み立てて、ポジティブ／ネガティブの文として出力します。
+
+![画面](docs/images/overview_ja.png)
+
+画面の言葉は、ComfyUI の言語設定に合わせて、日本語・英語・中国語（簡体字・繁体字）に切り替わります。
+
+ComfyUI の左にある「テンプレート」から **comfyui-gx-prompt-builder** を選ぶと、サンプルワークフローを開けます。
 
 ## 機能
 

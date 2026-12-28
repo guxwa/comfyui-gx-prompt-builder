@@ -1,0 +1,40 @@
+{
+  "GxPromptBuilder": {
+    "display_name": "gx Prompt Builder",
+    "description": "Build a prompt from free sections and output positive and negative text."
+  },
+  "GxTagPrompt": {
+    "display_name": "gx Tag Prompt",
+    "description": "Outputs the chosen tags as they are, with a weight per row. Nothing is randomized.",
+    "inputs": {
+      "unique": {
+        "tooltip": "Removes the later one when the same tag appears twice"
+      }
+    }
+  },
+  "GxWildcardPrompt": {
+    "display_name": "gx Wildcard Prompt",
+    "description": "Expands wildcards in this node, including those in text from connected nodes.",
+    "inputs": {
+      "seed": {
+        "tooltip": "The same number gives the same result"
+      }
+    }
+  },
+  "GxSavedPrompt": {
+    "display_name": "gx Saved Prompt",
+    "description": "Outputs a saved prompt: fixed, in order, or random.",
+    "inputs": {
+      "seed": {
+        "tooltip": "The same number gives the same result"
+      },
+      "expand": {
+        "tooltip": "Expands wildcards inside the saved prompt"
+      }
+    }
+  },
+  "GxPromptSection": {
+    "display_name": "gx Prompt Section",
+    "description": "Adds the lines of this section after the text from the previous node."
+  }
+}

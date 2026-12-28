@@ -1,40 +1,41 @@
-# 見本の完成文です。「呼び出す」で、まとめノードに欄ごと入ります。
-# Sample finished prompts. Load them into the gx Prompt Builder node section by section.
-見本 / Samples:
-  雨の街（タグ） / Rainy street (tags):
+# Sample saved prompts. Press Load in the sidebar to put them into the gx Prompt Builder node.
+# 見本の完成文です。サイドバーの「呼び出す」で、まとめノードに欄ごと入ります。
+# 成品提示词示例。在侧边栏按“载入”，即可按分区载入 gx Prompt Builder 节点。
+Samples:
+  Rainy street (tags):
     sections:
-    - name: 品質
+    - name: Quality
       items:
       - masterpiece, best quality
-    - name: 主体
+    - name: Subject
       items:
       - 1man, solo, short black hair, raincoat
-    - name: 場面
+    - name: Scene
       items:
       - rainy street at night, neon signs, reflection
       - {text: umbrella, on: false}
-    - name: ネガティブ
+    - name: Negative
       neg: true
       items:
       - worst quality, low quality
-  窓辺の読書（文章） / Reading by the window (prose):
+  Reading by the window (prose):
     style: prose
     sections:
-    - name: 主体と動作
+    - name: Subject and action
       items:
       - A man in his thirties is reading a book in an armchair
-    - name: 場所
+    - name: Setting
       items:
       - He sits beside a tall window in a quiet library
-    - name: 光
+    - name: Light
       items:
       - Soft morning light falls across the pages
-  おまかせ（ワイルドカード） / Random (wildcards):
+  Random portrait (wildcards):
     sections:
-    - name: 主体
+    - name: Subject
       items:
       - 1man, solo, __SAMPLE/hair__, __SAMPLE/outfit__
       - __SAMPLE/pose__
-    - name: 場面
+    - name: Scene
       items:
       - __SAMPLE/scene__

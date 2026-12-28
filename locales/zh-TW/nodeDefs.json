@@ -1,0 +1,40 @@
+{
+  "GxPromptBuilder": {
+    "display_name": "gx Prompt Builder（綜合）",
+    "description": "按分區選擇內容，輸出正面和負面提示詞。"
+  },
+  "GxTagPrompt": {
+    "display_name": "gx Tag Prompt（標籤）",
+    "description": "按原樣輸出所選標籤，可為每行設定強度。不做隨機展開。",
+    "inputs": {
+      "unique": {
+        "tooltip": "同一標籤出現兩次時，刪除後面的"
+      }
+    }
+  },
+  "GxWildcardPrompt": {
+    "display_name": "gx Wildcard Prompt（萬用字元）",
+    "description": "在此節點中展開萬用字元後輸出。也會展開前面所連接文字中的萬用字元。",
+    "inputs": {
+      "seed": {
+        "tooltip": "數字相同則結果相同"
+      }
+    }
+  },
+  "GxSavedPrompt": {
+    "display_name": "gx Saved Prompt（成品提示詞）",
+    "description": "選擇並輸出已儲存的成品提示詞（固定、按順序、隨機）。",
+    "inputs": {
+      "seed": {
+        "tooltip": "數字相同則結果相同"
+      },
+      "expand": {
+        "tooltip": "展開成品提示詞中的萬用字元"
+      }
+    }
+  },
+  "GxPromptSection": {
+    "display_name": "gx Prompt Section（分區）",
+    "description": "把此分區的內容接在前一節點的文字之後，再傳給下一個節點。"
+  }
+}

@@ -8,7 +8,7 @@ import json
 from aiohttp import web
 from server import PromptServer
 
-from . import pb_data, pb_edit, pb_fav, pb_pick
+from . import pb_data, pb_edit, pb_fav, pb_i18n, pb_pick
 from .pb_nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS, saved_text
 
 WEB_DIRECTORY = "./web"
@@ -115,7 +115,7 @@ async def pb_edit_file(request):
     try:
         pb_fav.follow(res, act, path, b)
     except Exception as e:  # ファイルは直せているので、知らせるだけにする
-        print(f"[gx Prompt Builder] お気に入りを合わせられません: {e}")
+        print(f"[gx Prompt Builder] Could not update favorites: {e}")
     return _json(res)
 
 
@@ -206,6 +206,7 @@ async def pb_template(request):
 
 @routes.get("/gx_prompt_builder/places")
 async def pb_places(request):
+    pb_i18n.set_lang(request.query.get("lang"))  # 生成中のエラー文に使う
     try:
         return _json(pb_pick.places())
     except Exception as e:
