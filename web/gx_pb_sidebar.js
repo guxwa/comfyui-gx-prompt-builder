@@ -145,6 +145,43 @@ async function openBackups(file, anchor) {
   placePop(pop, anchor);
 }
 
+// ---------- 設定（読み込むフォルダ） ----------
+const KINDS = { wildcard: "ワイルドカード", tag: "タグ", prompts: "完成文" };
+async function openSettings(anchor) {
+  closePops();
+  const s = await getJSON("/gx_prompt_builder/settings");
+  if (!s.editable) { notify("設定は、ComfyUI を動かしているPCの画面から変えてください", "warn"); return; }
+  const list = h("div", {}), rows = [];
+  const add = (r) => {
+    const label = h("input", { class: "pbs-input", style: "min-width:0;flex:0 0 100px", placeholder: "表示名" }), path = h("input", { class: "pbs-input", style: "min-width:260px", placeholder: "例：C:\\prompts\\Wildcards" });
+    const kind = h("select", { class: "pbs-btn" }, Object.entries(KINDS).map(([k, v]) => h("option", { value: k }, v)));
+    label.value = r.label; path.value = r.path; kind.value = r.kind;
+    const one = { get: () => ({ label: label.value, path: path.value, kind: kind.value }) };
+    const el = h("div", { class: "row" }, kind, label, path, r.path && !r.exists ? h("span", { class: "pb-warn", style: "flex:none" }, "ありません") : null,
+      btn("✕", "一覧から外す（フォルダの中身は消えません）", () => { rows.splice(rows.indexOf(one), 1); el.remove(); }));
+    rows.push(one); list.append(el);
+  };
+  const save = async () => {
+    const roots = rows.map((x) => x.get());
+    let r = await postJSON("/gx_prompt_builder/settings", { roots });
+    if (r.missing) {
+      closePops();
+      if (!(await askConfirm("フォルダの作成", "このフォルダはまだありません。作りますか？", "default", r.missing))) return;
+      r = await postJSON("/gx_prompt_builder/settings", { roots, create: true });
+    }
+    if (r.error) { notify(r.error, "error"); return; }
+    closePops(); notify("設定を保存しました"); await favLoad(); await window.GxPromptBuilder.promptsChanged?.();
+  };
+  s.roots.forEach(add);
+  const pop = h("div", { class: "pbs-pop", style: "max-width:min(720px,95vw)" }, h("div", { class: "row" }, h("b", {}, "読み込むフォルダ")),
+    h("div", { class: "note", style: "max-width:none" }, "YAML か TXT のあるフォルダを指定します。一覧から外しても、フォルダの中身は消えません"), list,
+    h("div", { class: "row" }, btn("＋フォルダ", "読み込むフォルダを足す", () => add({ label: "", path: "", kind: "wildcard", exists: true })), h("span", {}),
+      h("button", { class: "pbs-btn", onclick: closePops }, "やめる"), h("button", { class: "pbs-btn", onclick: save }, "保存")),
+    h("div", { class: "note", style: "max-width:none" }, `設定ファイル：${s.file}`));
+  pop.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closePops(); });
+  placePop(pop, anchor);
+}
+
 // ---------- 見た目 ----------
 const CSS = `
 .pb-root{display:flex;flex-direction:column;height:100%;font-size:13px;color:var(--fg-color,#ddd)}
@@ -376,7 +413,7 @@ async function renderTree(root, body) {
   body.innerHTML = "";
   const box = h("div", { class: "pb-fav" }); body.append(box);
   (window.GxPromptBuilder.favChanged = () => { if (box.isConnected) renderFav(root, box); })();
-  if (!r.files.length) { body.append(h("div", { class: "pb-warn" }, "ファイルが見つかりません。settings.json の場所を確認してください。")); return; }
+  if (!r.files.length) { body.append(h("div", { class: "pb-warn" }, "ファイルが見つかりません。上の ⚙ で、読み込むフォルダを確認してください。")); return; }
   let lastRoot = null;
   for (const f of r.files) {
     if (f.root !== lastRoot) { body.append(h("div", { class: "pb-rootlabel" }, f.root)); lastRoot = f.root; }
@@ -487,7 +524,7 @@ app.registerExtension({
           h("div", { class: "pb-head" }, search,
             h("button", { class: "pb-btn", title: "開いている階層をすべて閉じる", onclick: () => { openSet.clear(); saveOpen(); renderTree(root, body); } }, "全部閉じる"),
             h("button", { class: "pb-btn", title: "ファイルを読み直す", onclick: () => { favLoad(); show(); } }, "↻"),
-            editBtn),
+            editBtn, btn("⚙", "読み込むフォルダを変える", (a) => openSettings(a))),
           body, h("div", { class: "pb-toast" }));
         el.append(root);
         // 完成文の保存・削除のあとに、見ていた位置のまま表示を新しくする

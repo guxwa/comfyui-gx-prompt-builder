@@ -25,7 +25,7 @@ except ImportError:  # PyYAMLはComfyUIに通常入っている
 
 PKG_DIR = os.path.dirname(os.path.abspath(__file__))
 SETTINGS_PATH = os.path.join(PKG_DIR, "settings.json")
-EXAMPLE_PATH = os.path.join(PKG_DIR, "settings.example.json")  # settings.json が無いときの見本
+SAMPLES_DIR = os.path.join(PKG_DIR, "samples")  # 初めて使うときに入れる見本
 EXTS = (".yaml", ".yml", ".txt")
 
 _lock = threading.Lock()
@@ -33,28 +33,97 @@ _cache = {}  # 絶対パス -> {"mtime":..., "data":..., "error":..., "warning":
 
 
 # ---------- 設定 ----------
-def load_settings():
-    """settings.json を読む。無ければ初期値を返す"""
-    default = {
-        "roots": [
-            {"label": "Wildcards", "path": "", "wildcard": True},
-            {"label": "tags", "path": os.path.join(PKG_DIR, "tags"), "wildcard": False},
-        ]
-    }
-    path = SETTINGS_PATH if os.path.exists(SETTINGS_PATH) else EXAMPLE_PATH
-    if not os.path.exists(path):
-        return default
+def user_dir():
+    """設定をしていないときの置き場(ComfyUI の user フォルダの中なので、このノードを入れ直しても消えない)"""
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        import folder_paths
+        base = folder_paths.get_user_directory()
+    except Exception:  # ComfyUI の外で動かしたとき
+        base = os.path.join(PKG_DIR, "user")
+    return os.path.join(base, "gx-prompt-builder")
+
+
+def _first_setup(d):
+    """初めて使うときだけ、置き場を作って見本を入れる。すでに置き場があるときは何もしない"""
+    if os.path.isdir(d):
+        return
+    try:
+        shutil.copytree(SAMPLES_DIR, d)
+        print(f"[gx Prompt Builder] 見本を入れました: {d}")
+    except OSError as e:
+        print(f"[gx Prompt Builder] 見本を入れられません: {e}")
+
+
+def settings_path():
+    """今使っている設定ファイル。このノードのフォルダの settings.json があれば、それを優先する"""
+    return SETTINGS_PATH if os.path.exists(SETTINGS_PATH) else os.path.join(user_dir(), "settings.json")
+
+
+def _default_settings():
+    d = user_dir()
+    return {"roots": [{"label": "Wildcards", "path": os.path.join(d, "Wildcards"), "wildcard": True},
+                      {"label": "Tags", "path": os.path.join(d, "Tags")},
+                      {"label": "Prompts", "path": os.path.join(d, "Prompts"), "prompts": True}],
+            "presets_dir": os.path.join(d, "Presets")}
+
+
+def load_settings():
+    """設定を読む。無いか、壊れているときは初期値を使う"""
+    path = settings_path()
+    if not os.path.exists(path):
+        _first_setup(user_dir())
+        return _default_settings()
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
             s = json.load(f)
         for r in s.get("roots", []):
-            # 相対パスはこのノードのフォルダから見た場所とする
+            # 相対パスは、設定ファイルのあるフォルダから見た場所とする
             if r.get("path") and not os.path.isabs(r["path"]):
-                r["path"] = os.path.normpath(os.path.join(PKG_DIR, r["path"]))
+                r["path"] = os.path.normpath(os.path.join(os.path.dirname(path), r["path"]))
         return s
     except Exception as e:  # 設定が壊れていても動くようにする
-        print(f"[gx Prompt Builder] settings.json を読めません: {e}")
-        return default
+        print(f"[gx Prompt Builder] {path} を読めません: {e}")
+        return _default_settings()
+
+
+def settings_view():
+    """設定画面に出す内容"""
+    s = load_settings()
+    return {"file": settings_path(), "presets_dir": s.get("presets_dir") or os.path.join(PKG_DIR, "presets"),
+            "roots": [{"label": r.get("label", ""), "path": r.get("path", ""), "exists": os.path.isdir(r.get("path") or ""),
+                       "kind": "prompts" if r.get("prompts") else "wildcard" if r.get("wildcard") else "tag"} for r in s.get("roots", [])]}
+
+
+def settings_save(roots, create=False):
+    """読み込むフォルダを変える。無いフォルダがあれば {"missing": [...]} を返し、create のときだけ作る"""
+    out, seen = [], set()
+    for r in roots or []:
+        label, path = str(r.get("label") or "").strip(), str(r.get("path") or "").strip().strip('"')
+        if not path:
+            raise ValueError("フォルダの場所が空です")
+        if not os.path.isabs(path):
+            raise ValueError(f"フォルダの場所は、ドライブ名などから始まる形で書いてください：{path}")
+        label = label or os.path.basename(os.path.normpath(path))
+        if label in seen:
+            raise ValueError(f"表示名「{label}」が重なっています")
+        seen.add(label)
+        kind = r.get("kind")
+        out.append({"label": label, "path": os.path.normpath(path), "wildcard": kind == "wildcard", **({"prompts": True} if kind == "prompts" else {})})
+    if not out:
+        raise ValueError("フォルダを1つ以上入れてください")
+    missing = [r["path"] for r in out if not os.path.isdir(r["path"])]
+    if missing and not create:
+        return {"missing": missing}
+    for m in missing:
+        os.makedirs(m, exist_ok=True)
+    path = settings_path()
+    s = {**load_settings(), "roots": out}  # ほかの項目(presets_dir など)は、そのまま残す
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(s, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+    return {"ok": True}
 
 
 # ---------- ファイルの読み込み ----------

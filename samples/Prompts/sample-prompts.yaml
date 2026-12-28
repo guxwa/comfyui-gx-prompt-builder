@@ -1,0 +1,40 @@
+# 見本の完成文です。「呼び出す」で、まとめノードに欄ごと入ります。
+# Sample finished prompts. Load them into the gx Prompt Builder node section by section.
+見本 / Samples:
+  雨の街（タグ） / Rainy street (tags):
+    sections:
+    - name: 品質
+      items:
+      - masterpiece, best quality
+    - name: 主体
+      items:
+      - 1man, solo, short black hair, raincoat
+    - name: 場面
+      items:
+      - rainy street at night, neon signs, reflection
+      - {text: umbrella, on: false}
+    - name: ネガティブ
+      neg: true
+      items:
+      - worst quality, low quality
+  窓辺の読書（文章） / Reading by the window (prose):
+    style: prose
+    sections:
+    - name: 主体と動作
+      items:
+      - A man in his thirties is reading a book in an armchair
+    - name: 場所
+      items:
+      - He sits beside a tall window in a quiet library
+    - name: 光
+      items:
+      - Soft morning light falls across the pages
+  おまかせ（ワイルドカード） / Random (wildcards):
+    sections:
+    - name: 主体
+      items:
+      - 1man, solo, __SAMPLE/hair__, __SAMPLE/outfit__
+      - __SAMPLE/pose__
+    - name: 場面
+      items:
+      - __SAMPLE/scene__

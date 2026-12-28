@@ -1,0 +1,34 @@
+# 見本のワイルドカードです。__SAMPLE/hair__ のように呼び出します。消しても、書き換えてもかまいません。
+# Sample wildcards. Use them like __SAMPLE/hair__. Feel free to edit or delete this file.
+SAMPLE:
+  hair:
+  - short black hair
+  - long silver hair
+  - curly brown hair
+  - blonde ponytail
+  - messy red hair
+  outfit:
+  - denim jacket, white shirt
+  - knit sweater, scarf
+  - business suit, necktie
+  - raincoat, rubber boots
+  - kimono, haori
+  pose:
+  - standing, hand in pocket
+  - sitting on a bench
+  - looking back over shoulder
+  - leaning against a wall, crossed arms
+  - walking toward viewer
+  place:
+  - quiet library, tall bookshelves
+  - rainy street at night, neon signs
+  - seaside town, blue sky
+  - mountain path, autumn leaves
+  - cozy cafe, window seat
+  light:
+  - soft morning light
+  - golden hour, long shadows
+  - cinematic lighting
+  - "{blue|purple|orange} neon light"
+  scene:
+  - __SAMPLE/place__, __SAMPLE/light__

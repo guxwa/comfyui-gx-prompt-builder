@@ -154,6 +154,27 @@ async def pb_favorite(request):
         return _json({"error": str(e)})
 
 
+def _local(request):
+    # フォルダの場所の変更は、ComfyUI を動かしているPCの画面からだけ受け付ける
+    return request.remote in ("127.0.0.1", "::1", "::ffff:127.0.0.1") and not request.headers.get("X-Forwarded-For")
+
+
+@routes.get("/gx_prompt_builder/settings")
+async def pb_settings(request):
+    return _json({**pb_data.settings_view(), "editable": True} if _local(request) else {"editable": False})
+
+
+@routes.post("/gx_prompt_builder/settings")
+async def pb_settings_save(request):
+    if not _local(request):
+        return _json({"error": "ComfyUI を動かしているPCの画面から変えてください"})
+    b = await request.json()
+    try:
+        return _json(pb_data.settings_save(b.get("roots"), b.get("create") is True))
+    except Exception as e:
+        return _json({"error": str(e)})
+
+
 @routes.get("/gx_prompt_builder/templates")
 async def pb_templates(request):
     try:
