@@ -28,7 +28,7 @@ git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 
 每一步的说明请看[教程](docs/TUTORIAL.zh.md)。
 
-要读取自己的文件夹，请按侧边栏的 **⚙**。出于安全考虑，只能在运行 ComfyUI 的电脑上更改文件夹。
+要读取自己的文件夹，请修改 `settings.json`（见[设置](#设置)）。
 
 ## 节点
 | 节点 | 作用 | 输出 |
@@ -75,14 +75,31 @@ git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 ```
 
 ## 设置
-设置保存在 `user/gx-prompt-builder/settings.json`。如果本节点自己的文件夹中有 `settings.json`，则优先使用它。
+要读取自己的文件夹，请修改 `user/gx-prompt-builder/settings.json`：
+
+1. 按侧边栏的 **⚙**，查看设置文件的位置
+2. 用记事本等打开它，把 `path` 改成自己的文件夹并保存。路径请用 `/` 分隔，不要用 `\`
+3. 按侧边栏的 **↻**
+
+```json
+{
+  "roots": [
+    {"label": "Wildcards", "path": "D:/prompts/Wildcards", "wildcard": true},
+    {"label": "Tags", "path": "D:/prompts/Tags"},
+    {"label": "Prompts", "path": "D:/prompts/Prompts", "prompts": true}
+  ],
+  "presets_dir": "Presets"
+}
+```
+
+出于安全考虑，不能在 ComfyUI 界面中更改文件夹。如果本节点自己的文件夹中有 `settings.json`，则优先使用它。
 
 | 项目 | 含义 |
 |---|---|
 | `roots[].label` / `roots[].path` | 侧边栏中显示的名称和文件夹。相对路径以 `settings.json` 所在文件夹为准 |
 | `roots[].wildcard` | `true`：可用 `__名称__` 调用 |
 | `roots[].prompts` | `true`：存放成品提示词的文件夹 |
-| `presets_dir` | 预设、收藏、模板修改和备份的保存位置 |
+| `presets_dir` | 预设、收藏、模板修改和备份的保存位置。相对路径的规则同上 |
 
 ## 许可证
 MIT

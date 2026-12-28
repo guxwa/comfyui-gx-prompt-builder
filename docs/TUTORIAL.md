@@ -52,13 +52,13 @@ Use saved prompts in **gx Saved Prompt**. *In order* gives the next one on each 
 Open `2_text_to_image_sdxl`, choose your checkpoint in **Load Checkpoint**, and press **Run**. In your own workflow, connect `positive` and `negative` to the `text` inputs of two **CLIP Text Encode** nodes.
 
 ## 7. Use your own files
-Press **⚙** in the sidebar, enter your folder and choose its type:
+Press **⚙** in the sidebar to see where `settings.json` is. Open it in a text editor, change `path` to your folder, save, and press **↻** in the sidebar. Write paths with `/`, like `D:/prompts/Wildcards`. See [Settings](../README.md#settings) for a full example.
 
-| Type | Use |
-|---|---|
-| Wildcard | Lists you call with `__name__` |
-| Tag | Words you pick by hand |
-| Saved prompt | Complete prompts |
+| Type | Use | In `settings.json` |
+|---|---|---|
+| Wildcard | Lists you call with `__name__` | Add `"wildcard": true` |
+| Tag | Words you pick by hand | Nothing to add |
+| Saved prompt | Complete prompts | Add `"prompts": true` |
 
 Example wildcard file:
 ```yaml

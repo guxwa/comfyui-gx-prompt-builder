@@ -28,7 +28,7 @@ Open **Templates** in the left sidebar of ComfyUI and expand **Extensions** at t
 
 The [tutorial](docs/TUTORIAL.md) explains each step.
 
-To load your own folders, press **⚙** in the sidebar. For safety, folders can only be changed from the PC that runs ComfyUI.
+To load your own folders, edit `settings.json` (see [Settings](#settings)).
 
 ## Nodes
 | Node | What it does | Outputs |
@@ -75,14 +75,31 @@ Category:
 ```
 
 ## Settings
-Settings are saved in `user/gx-prompt-builder/settings.json`. A `settings.json` in this node's own folder is used first if there is one.
+To load your own folders, edit `user/gx-prompt-builder/settings.json`:
+
+1. Press **⚙** in the sidebar to see where the file is
+2. Open it in a text editor, change each `path` to your folder and save. Write paths with `/`, not `\`
+3. Press **↻** in the sidebar
+
+```json
+{
+  "roots": [
+    {"label": "Wildcards", "path": "D:/prompts/Wildcards", "wildcard": true},
+    {"label": "Tags", "path": "D:/prompts/Tags"},
+    {"label": "Prompts", "path": "D:/prompts/Prompts", "prompts": true}
+  ],
+  "presets_dir": "Presets"
+}
+```
+
+For safety, folders cannot be changed from the ComfyUI screen. A `settings.json` in this node's own folder is used first if there is one.
 
 | Key | Meaning |
 |---|---|
 | `roots[].label` / `roots[].path` | Name shown in the sidebar, and the folder. Relative paths start from the folder of `settings.json` |
 | `roots[].wildcard` | `true`: lines can be called as `__name__` |
 | `roots[].prompts` | `true`: the folder holds finished prompts |
-| `presets_dir` | Where presets, favorites, template changes and backups are saved |
+| `presets_dir` | Where presets, favorites, template changes and backups are saved. Relative paths work as above |
 
 ## License
 MIT

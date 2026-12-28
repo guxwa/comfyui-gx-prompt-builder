@@ -67,63 +67,54 @@ def _default_settings():
             "presets_dir": os.path.join(d, "Presets")}
 
 
-def load_settings():
-    """設定を読む。無いか、壊れているときは初期値を使う"""
+def _write_default_settings(path):
+    """書き換えて使ってもらう設定ファイルを作る。場所は、このファイルのあるフォルダから見た形で書く"""
+    s = {"roots": [{"label": "Wildcards", "path": "Wildcards", "wildcard": True},
+                   {"label": "Tags", "path": "Tags"},
+                   {"label": "Prompts", "path": "Prompts", "prompts": True}],
+         "presets_dir": "Presets"}
+    try:
+        with open(path, "x", encoding="utf-8") as f:  # すでにあるファイルには書かない
+            json.dump(s, f, ensure_ascii=False, indent=2)
+    except FileExistsError:
+        pass
+    except OSError as e:
+        print(f"[gx Prompt Builder] Could not create {path}: {e}")
+
+
+def _read_settings():
+    """(設定, エラー) を返す。設定が無いか、壊れているときは初期値を使う"""
     path = settings_path()
     if not os.path.exists(path):
         _first_setup(user_dir())
-        return _default_settings()
+        _write_default_settings(path)
+        return _default_settings(), None
     try:
         with open(path, "r", encoding="utf-8-sig") as f:
             s = json.load(f)
+        # 相対パスは、設定ファイルのあるフォルダから見た場所とする
+        near = lambda p: p if os.path.isabs(p) else os.path.normpath(os.path.join(os.path.dirname(path), p))
         for r in s.get("roots", []):
-            # 相対パスは、設定ファイルのあるフォルダから見た場所とする
-            if r.get("path") and not os.path.isabs(r["path"]):
-                r["path"] = os.path.normpath(os.path.join(os.path.dirname(path), r["path"]))
-        return s
+            if r.get("path"):
+                r["path"] = near(r["path"])
+        if s.get("presets_dir"):
+            s["presets_dir"] = near(s["presets_dir"])
+        return s, None
     except Exception as e:  # 設定が壊れていても動くようにする
         print(f"[gx Prompt Builder] Could not read {path}: {e}")
-        return _default_settings()
+        return _default_settings(), str(e)
+
+
+def load_settings():
+    return _read_settings()[0]
 
 
 def settings_view():
     """設定画面に出す内容"""
-    s = load_settings()
-    return {"file": settings_path(), "presets_dir": s.get("presets_dir") or os.path.join(PKG_DIR, "presets"),
+    s, err = _read_settings()
+    return {"file": settings_path(), "error": err,
             "roots": [{"label": r.get("label", ""), "path": r.get("path", ""), "exists": os.path.isdir(r.get("path") or ""),
                        "kind": "prompts" if r.get("prompts") else "wildcard" if r.get("wildcard") else "tag"} for r in s.get("roots", [])]}
-
-
-def settings_save(roots, create=False):
-    """読み込むフォルダを変える。無いフォルダがあれば {"missing": [...]} を返し、create のときだけ作る"""
-    out, seen = [], set()
-    for r in roots or []:
-        label, path = str(r.get("label") or "").strip(), str(r.get("path") or "").strip().strip('"')
-        if not path:
-            raise ValueError("フォルダの場所が空です")
-        if not os.path.isabs(path):
-            raise ValueError(f"フォルダの場所は、ドライブ名などから始まる形で書いてください：{path}")
-        label = label or os.path.basename(os.path.normpath(path))
-        if label in seen:
-            raise ValueError(f"表示名「{label}」が重なっています")
-        seen.add(label)
-        kind = r.get("kind")
-        out.append({"label": label, "path": os.path.normpath(path), "wildcard": kind == "wildcard", **({"prompts": True} if kind == "prompts" else {})})
-    if not out:
-        raise ValueError("フォルダを1つ以上入れてください")
-    missing = [r["path"] for r in out if not os.path.isdir(r["path"])]
-    if missing and not create:
-        return {"missing": missing}
-    for m in missing:
-        os.makedirs(m, exist_ok=True)
-    path = settings_path()
-    s = {**load_settings(), "roots": out}  # ほかの項目(presets_dir など)は、そのまま残す
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(s, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
-    return {"ok": True}
 
 
 # ---------- ファイルの読み込み ----------

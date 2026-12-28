@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+- Security: folders can no longer be changed from the ComfyUI screen. Edit `settings.json` instead; ⚙ shows the folders and where the file is
+- `settings.json` is created on first use, and ⚙ shows a message if it has a mistake
+- A relative `presets_dir` now starts from the folder of `settings.json`
+
 ## 1.0.1
 - Add an icon for the Comfy Registry
 

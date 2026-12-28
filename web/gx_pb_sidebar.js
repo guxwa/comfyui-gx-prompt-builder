@@ -145,39 +145,19 @@ async function openBackups(file, anchor) {
   placePop(pop, anchor);
 }
 
-// ---------- 設定（読み込むフォルダ） ----------
+// ---------- 読み込むフォルダ（見るだけ。変更は設定ファイルで行う） ----------
 const KINDS = { wildcard: "ワイルドカード", tag: "タグ", prompts: "完成文" };
-async function openSettings(anchor) {
+async function openSettings(anchor, root) {
   closePops();
   const s = await getJSON("/gx_prompt_builder/settings");
-  if (!s.editable) { notify(tr("設定は、ComfyUI を動かしているPCの画面から変えてください"), "warn"); return; }
-  const list = h("div", {}), rows = [];
-  const add = (r) => {
-    const label = h("input", { class: "pbs-input", style: "min-width:0;flex:0 0 100px", placeholder: tr("表示名") }), path = h("input", { class: "pbs-input", style: "min-width:260px", placeholder: tr("例：C:\\prompts\\Wildcards") });
-    const kind = h("select", { class: "pbs-btn" }, Object.entries(KINDS).map(([k, v]) => h("option", { value: k }, tr(v))));
-    label.value = r.label; path.value = r.path; kind.value = r.kind;
-    const one = { get: () => ({ label: label.value, path: path.value, kind: kind.value }) };
-    const el = h("div", { class: "row" }, kind, label, path, r.path && !r.exists ? h("span", { class: "pb-warn", style: "flex:none" }, tr("ありません")) : null,
-      btn("✕", tr("一覧から外す（フォルダの中身は消えません）"), () => { rows.splice(rows.indexOf(one), 1); el.remove(); }));
-    rows.push(one); list.append(el);
-  };
-  const save = async () => {
-    const roots = rows.map((x) => x.get());
-    let r = await postJSON("/gx_prompt_builder/settings", { roots });
-    if (r.missing) {
-      closePops();
-      if (!(await askConfirm(tr("フォルダの作成"), tr("このフォルダはまだありません。作りますか？"), "default", r.missing))) return;
-      r = await postJSON("/gx_prompt_builder/settings", { roots, create: true });
-    }
-    if (r.error) { notify(r.error, "error"); return; }
-    closePops(); notify(tr("設定を保存しました")); await favLoad(); await window.GxPromptBuilder.promptsChanged?.();
-  };
-  s.roots.forEach(add);
+  if (!s.local) { notify(tr("読み込むフォルダは、ComfyUI を動かしているPCの画面でだけ確認できます"), "warn"); return; }
+  const note = (t, cls = "note") => h("div", { class: cls, style: "max-width:none" }, t);
   const pop = h("div", { class: "pbs-pop", style: "max-width:min(720px,95vw)" }, h("div", { class: "row" }, h("b", {}, tr("読み込むフォルダ"))),
-    h("div", { class: "note", style: "max-width:none" }, tr("YAML か TXT のあるフォルダを指定します。一覧から外しても、フォルダの中身は消えません")), list,
-    h("div", { class: "row" }, btn(tr("＋フォルダ"), tr("読み込むフォルダを足す"), () => add({ label: "", path: "", kind: "wildcard", exists: true })), h("span", {}),
-      h("button", { class: "pbs-btn", onclick: closePops }, tr("やめる")), h("button", { class: "pbs-btn", onclick: save }, tr("保存"))),
-    h("div", { class: "note", style: "max-width:none" }, tr`設定ファイル：${s.file}`));
+    s.error ? note(tr`設定ファイルに書き間違いがあるため、最初のフォルダを使っています：${s.error}`, "pb-warn") : null,
+    s.roots.map((r) => h("div", { class: "row" }, h("span", { style: "flex:0 0 auto" }, tr(KINDS[r.kind])), h("b", { style: "flex:0 0 auto" }, r.label), h("span", { style: "overflow-wrap:anywhere" }, r.path),
+      r.exists ? null : h("span", { class: "pb-warn", style: "flex:none" }, tr("ありません")))),
+    note(tr("変更するには、下の設定ファイルをメモ帳などで開いて書き換え、保存してから ↻ を押します。フォルダの場所は / で区切って書きます")),
+    h("div", { class: "row" }, h("span", { style: "overflow-wrap:anywhere" }, tr`設定ファイル：${s.file}`), btn(tr("場所をコピー"), tr("設定ファイルの場所をコピー"), () => copy(root, s.file, s.file))));
   pop.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") closePops(); });
   placePop(pop, anchor);
 }
@@ -524,7 +504,7 @@ app.registerExtension({
           h("div", { class: "pb-head" }, search,
             h("button", { class: "pb-btn", title: tr("開いている階層をすべて閉じる"), onclick: () => { openSet.clear(); saveOpen(); renderTree(root, body); } }, tr("全部閉じる")),
             h("button", { class: "pb-btn", title: tr("ファイルを読み直す"), onclick: () => { favLoad(); show(); } }, "↻"),
-            editBtn, btn("⚙", tr("読み込むフォルダを変える"), (a) => openSettings(a))),
+            editBtn, btn("⚙", tr("読み込むフォルダを見る"), (a) => openSettings(a, root))),
           body, h("div", { class: "pb-toast" }));
         el.append(root);
         // 完成文の保存・削除のあとに、見ていた位置のまま表示を新しくする

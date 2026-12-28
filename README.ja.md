@@ -103,9 +103,24 @@ git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 ## 設定
 インストール後、すぐに使い始められます。初回の使用時に、ワイルドカード・タグ・プロンプトのサンプルが ComfyUI の `user/gx-prompt-builder` にコピーされます。
 
-自分のフォルダを読み込むには、サイドバーの「⚙」を押してフォルダを指定します。一覧から削除しても、フォルダの中身は消えません。安全のため、この設定を変更できるのは、ComfyUI を実行しているPCの画面からだけです。
+自分のフォルダを読み込むには、設定ファイル `user/gx-prompt-builder/settings.json` を書き換えます。
 
-設定は `user/gx-prompt-builder/settings.json` に保存されます。このツールのフォルダに `settings.json` がある場合は、そちらが優先されます。
+1. サイドバーの「⚙」を押して、設定ファイルの場所を確認します
+2. 設定ファイルをメモ帳などで開き、`path` を自分のフォルダに書き換えて保存します。フォルダの場所は、`\` ではなく `/` で区切ります
+3. サイドバーの「↻」を押します
+
+```json
+{
+  "roots": [
+    {"label": "Wildcards", "path": "D:/prompts/Wildcards", "wildcard": true},
+    {"label": "Tags", "path": "D:/prompts/Tags"},
+    {"label": "Prompts", "path": "D:/prompts/Prompts", "prompts": true}
+  ],
+  "presets_dir": "Presets"
+}
+```
+
+一覧から削除しても、フォルダの中身は消えません。安全のため、ComfyUI の画面からはフォルダを変更できません。このツールのフォルダに `settings.json` がある場合は、そちらが優先されます。
 
 | 項目 | 内容 |
 |---|---|
@@ -114,7 +129,7 @@ git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 | `roots[].path` | フォルダの場所。相対パスは、`settings.json` があるフォルダを基準にします |
 | `roots[].wildcard` | `true` にすると、`__名前__` で呼び出せるワイルドカードとして扱います |
 | `roots[].prompts` | `true` にすると、プロンプトの保存先として扱います |
-| `presets_dir` | プリセット、お気に入り、セクションセット、バックアップの保存先 |
+| `presets_dir` | プリセット、お気に入り、セクションセット、バックアップの保存先。相対パスの基準は `path` と同じです |
 
 ## 対応ファイル
 - `.yaml` / `.yml`：階層の数に制限はありません。`ラベル: 値` の形でも書けます。その場合、プロンプトに入るのは値だけです
