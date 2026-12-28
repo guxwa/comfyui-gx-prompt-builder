@@ -8,3 +8,7 @@ requires-python = ">=3.9"
 
 [project.urls]
 Repository = "https://github.com/guxwa/comfyui-gx-prompt-builder"
+
+[tool.comfy]
+PublisherId = "guxwa"
+DisplayName = "gx Prompt Builder"
