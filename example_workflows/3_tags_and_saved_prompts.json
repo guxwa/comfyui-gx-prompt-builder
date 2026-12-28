@@ -25,7 +25,7 @@
    "color": "#432",
    "bgcolor": "#653",
    "widgets_values": [
-    "# Tag node and saved prompts (no model needed)\n**Top: gx Tag Prompt**\nThe number on each row is its weight. `smile` appears twice, but only the first one is output.\n\n**Bottom: gx Saved Prompt**\nSet to **In order**: each run gives the next saved prompt. Save your own with **Save prompt** in gx Prompt Builder.\n\n---\n# 标签节点与成品提示词（无需模型）\n**上：gx Tag Prompt**\n每行的数字是强度。`smile` 出现两次，但只输出第一个。\n\n**下：gx Saved Prompt**\n已设为 **按顺序**：每次运行输出下一个成品提示词。用 gx Prompt Builder 的 **保存为成品提示词** 可以保存自己的内容。\n\n---\n# タグ用ノードと完成文（モデル不要）\n**上：gx Tag Prompt**\n行ごとの数字が強さです。`smile` は2回ありますが、最初の1つだけが出ます。\n\n**下：gx Saved Prompt**\n**順番** にしてあるので、実行するたびに次の完成文が出ます。自分の完成文は、gx Prompt Builder の **完成文として保存** で増やせます。"
+    "# Tag node and saved prompts (no model needed)\n**Top: gx Tag Prompt** (tag node)\nThe number on each row is its weight. `smile` appears twice, but only the first one is output.\n\n**Bottom: gx Saved Prompt** (saved prompt node)\nSet to **In order**: each run gives the next saved prompt. Save your own with **Save prompt** in gx Prompt Builder.\n\n---\n# 标签节点与成品提示词（无需模型）\n**上：gx Tag Prompt**（标签节点）\n可以为每一行设置权重。`smile` 在第 1 行和第 3 行共出现两次，但只输出第一个（可用节点下方的“重复标签”选项切换）。\n\n**下：gx Saved Prompt**（成品提示词节点）\n选择方式已设为 **按顺序**，每次运行会从上到下依次输出分组中的成品提示词。用 gx Prompt Builder 的 **保存为成品提示词** 可以保存自己的内容。\n\n---\n# タグ用ノードとプロンプト用ノード\n**上：gx Tag Prompt**（タグ用ノード）\nタグ用ノードでは重み付けを設定できます。`smile` は1行目と3行目に合計2回出現しますが、最初の1つだけが出力されます（ノード下部のオプションの重複したタグで切替可能）。\n\n**下：gx Saved Prompt**（プロンプト用ノード）\n選択方法が現在 **順番** になっているため、実行毎にグループ内の上から順にプロンプトが出力されます。ご自身で構成したプロンプトは、gx Prompt Builder の **プロンプトとして保存** から保存することが可能です。"
    ]
   },
   {

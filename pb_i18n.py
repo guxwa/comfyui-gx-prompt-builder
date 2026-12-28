@@ -17,8 +17,6 @@ def set_lang(v):
 
 
 def tr(text):
-    if _lang == "ja":
-        return text
     try:
         with open(os.path.join(_DIR, _lang + ".json"), encoding="utf-8") as f:
             return json.load(f).get(text, text)

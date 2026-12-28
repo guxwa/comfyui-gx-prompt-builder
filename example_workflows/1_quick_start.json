@@ -25,7 +25,7 @@
    "color": "#432",
    "bgcolor": "#653",
    "widgets_values": [
-    "# Quick start (no model needed)\n1. Press **Run**. The wildcards are expanded and shown on the right.\n2. Run again: the result changes each time.\n3. Click a section in **gx Prompt Builder** (green frame), open **gx Prompt Builder** in the left sidebar, then press **＋** on any line to add it.\n\n---\n# 快速入门（无需模型）\n1. 按 **运行**。通配符会展开并显示在右侧。\n2. 再运行一次，结果每次都不同。\n3. 点击 **gx Prompt Builder** 中的分区（出现绿框），打开左侧边栏的 **gx Prompt Builder**，在任意一行按 **＋** 即可添加。\n\n---\n# 最初の一歩（モデル不要）\n1. **実行** を押すと、ワイルドカードが展開されて右に出ます。\n2. もう一度実行すると、結果が変わります。\n3. **gx Prompt Builder** の欄をクリックして（緑の枠）、左のサイドバーの **gx Prompt Builder** で行の **＋** を押すと、その欄に入ります。"
+    "# Quick start (no model needed)\n1. Press **Run**. The wildcards are expanded and shown on the right.\n2. Run again: the result changes each time.\n3. Click a section in **gx Prompt Builder** (green frame), open **gx Prompt Builder** in the left sidebar, then press **＋** on any line to add it.\n\n---\n# 快速入门（无需模型）\n1. 按 **运行**。通配符会展开并显示在右侧。\n2. 再运行一次，结果每次都不同。\n3. 点击 **gx Prompt Builder** 中的分区（出现绿框），打开左侧边栏的 **gx Prompt Builder**，在任意一行按 **＋**，该行就会添加到所选分区。\n\n---\n# プロンプト作成（モデル不要）\n1. **実行する** と、各セクションに配置されたワイルドカードが展開されてプレビューに表示されます。\n2. 再度**実行する**と、実行する度に実行結果が変わります。\n3. **gx Prompt Builder** のセクションをクリックしてセクションを選択状態（緑の枠）にします。サイドバー（アセットやノードライブラリがあるペイン）の **gx Prompt Builder** で項目の **＋** を押すと、選択されたセクションにその項目が追加されます。"
    ]
   },
   {

@@ -258,7 +258,8 @@ export function autoFit(node, wrap, scroll, max) {
     node.setDirtyCanvas?.(true, true);
   };
   const schedule = () => requestAnimationFrame(() => requestAnimationFrame(apply));
-  return { schedule, height: () => cur || max };
+  // 従来の表示では、ComfyUIが上下に10pxずつ余白を取るので、その分を足す（足さないと、下の項目に重なる）
+  return { schedule, height: () => (cur || max) + (window.LiteGraph?.vueNodesMode ? 0 : 20) };
 }
 
 // ---------- 試し展開 ----------

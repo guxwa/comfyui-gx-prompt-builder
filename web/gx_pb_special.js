@@ -94,11 +94,11 @@ function listWidget(node, inputName, type, kind) {
 const MODES = { fixed: "固定（選んだ1つ）", order: "順番（1枚ごとに次へ）", random: "ランダム" };
 const AFTER = { fixed: "fixed", order: "increment", random: "randomize" }; // 生成したあとの番号の動き
 function pickWidget(node, inputName) {
-  let d = { mode: "fixed" }, places = [], last = null;
+  let d = { mode: "fixed" }, places = [], last = null, sample = false; // sample：自分のフォルダになく、付属の見本を使っている
   const wrap = h("div", { class: "pbs-wrap" }), scroll = h("div", { class: "pbs-scroll" });
   const place = h("select", { class: "pbs-btn" }), mode = h("select", { class: "pbs-btn" }, Object.entries(MODES).map(([k, v]) => h("option", { value: k }, tr(v))));
   const name = h("select", { class: "pbs-btn" }), nameLbl = h("span", {}, tr("完成文")), show = h("div", { class: "pbs-out", style: "border:none;max-height:180px" });
-  scroll.append(h("div", { class: "pbs-pick" }, h("span", {}, tr("場所")), place, h("span", {}, tr("選び方")), mode, nameLbl, name), show);
+  scroll.append(h("div", { class: "pbs-pick" }, h("span", {}, tr("グループ")), place, h("span", {}, tr("選び方")), mode, nameLbl, name), show);
   const out = outBox(node);
   wrap.append(scroll, out);
   const fit = autoFit(node, wrap, scroll, 480);
@@ -115,7 +115,7 @@ function pickWidget(node, inputName) {
     place.innerHTML = "";
     if (!cur) place.append(h("option", { value: "" }, tr("場所を選んでください")));
     for (const p of places) place.append(h("option", { value: keyOf(p) }, p.fav ? tr`★ お気に入り（${p.count}）` : tr`${"　".repeat(p.path.length)}${p.path.at(-1) ?? p.file.replace(/\.ya?ml$/i, "")}（${p.count}）`));
-    if (cur && !places.some((p) => keyOf(p) === cur)) place.append(h("option", { value: cur }, tr("（見つかりません）")));
+    if (cur && !places.some((p) => keyOf(p) === cur)) place.append(h("option", { value: cur }, sample ? tr`${d.path?.at(-1) ?? d.file.replace(/\.ya?ml$/i, "")}（付属のサンプル）` : tr("（見つかりません）")));
     place.value = cur;
   }
   let turn = 0;
@@ -127,6 +127,7 @@ function pickWidget(node, inputName) {
     if (!d.fav && !d.file) { show.textContent = tr("場所と完成文を選んでください"); last = null; fit.schedule(); return; }
     let r; try { r = await postJSON("/gx_prompt_builder/pick", { pick: d, seed: seed() }); } catch (e) { r = { names: [], error: e.message }; }
     if (my !== turn) return;
+    sample = !d.fav && d.file === "sample-prompts.yaml" && r.names.length > 0; drawPlaces();
     if (fixed) {
       const cur = JSON.stringify(d.name || []);
       name.innerHTML = "";

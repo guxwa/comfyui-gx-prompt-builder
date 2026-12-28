@@ -1,5 +1,5 @@
 # Sample wildcards. Use them like __SAMPLE/hair__. Feel free to edit or delete this file.
-# 見本のワイルドカードです。__SAMPLE/hair__ のように呼び出します。書き換えても、消してもかまいません。
+# サンプルのワイルドカードです。__SAMPLE/hair__ のように呼び出します。書き換えても、消してもかまいません。
 # 通配符示例。像 __SAMPLE/hair__ 这样调用。可随意修改或删除。
 SAMPLE:
   hair:

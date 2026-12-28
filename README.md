@@ -18,7 +18,7 @@ Restart ComfyUI. There is nothing else to install.
 On first use, sample wildcards, tags and prompts are copied to `user/gx-prompt-builder` inside your ComfyUI folder, so you can try everything right away.
 
 ## Quick start
-Open **Templates** in the left sidebar of ComfyUI, choose **comfyui-gx-prompt-builder**, and open a sample workflow:
+Open **Templates** in the left sidebar of ComfyUI and expand **Extensions** at the bottom of the list on the left. Choose **comfyui-gx-prompt-builder** and open a sample workflow:
 
 | Workflow | What it shows | Model |
 |---|---|---|

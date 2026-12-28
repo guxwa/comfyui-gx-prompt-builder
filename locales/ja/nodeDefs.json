@@ -1,40 +1,40 @@
 {
   "GxPromptBuilder": {
-    "display_name": "gx Prompt Builder（まとめ）",
-    "description": "欄ごとに項目を選び、ポジティブとネガティブの文を出力します。"
+    "display_name": "gx Prompt Builder",
+    "description": "セクションごとに項目を選び、ポジティブとネガティブの文を出力します。"
   },
   "GxTagPrompt": {
-    "display_name": "gx Tag Prompt（タグ用）",
-    "description": "選んだタグを、強さを付けてそのまま出力します。ランダムな展開はしません。",
+    "display_name": "gx Tag Prompt",
+    "description": "選択したタグを、重みづけ設定も含めてそのまま出力します。ランダムな展開はしません。",
     "inputs": {
       "unique": {
-        "tooltip": "同じタグが2回出てきたら、後のほうを消します"
+        "tooltip": "同じタグが2回出現した場合、最後の項目を消去します"
       }
     }
   },
   "GxWildcardPrompt": {
-    "display_name": "gx Wildcard Prompt（ワイルドカード用）",
-    "description": "ワイルドカードをこのノードで展開して出力します。前につないだ文の中のワイルドカードも展開します。",
+    "display_name": "gx Wildcard Prompt",
+    "description": "ワイルドカードをノード内で展開して出力します。接続されたテキストの中のワイルドカードも同様に展開します。",
     "inputs": {
       "seed": {
-        "tooltip": "同じ番号なら、同じ結果になります"
+        "tooltip": "同じ番号が選択された場合は、同じ結果が取得できます"
       }
     }
   },
   "GxSavedPrompt": {
-    "display_name": "gx Saved Prompt（完成文用）",
-    "description": "保存した完成文を選んで出力します（固定・順番・ランダム）。",
+    "display_name": "gx Saved Prompt",
+    "description": "保存されたプロンプトを出力します（固定・順番・ランダム）。",
     "inputs": {
       "seed": {
-        "tooltip": "同じ番号なら、同じ結果になります"
+        "tooltip": "同じ番号が選択された場合は、同じ結果が取得できます"
       },
       "expand": {
-        "tooltip": "完成文の中のワイルドカードを展開します"
+        "tooltip": "プロンプト内に含まれるワイルドカードを展開します"
       }
     }
   },
   "GxPromptSection": {
-    "display_name": "gx Prompt Section（欄）",
-    "description": "前の欄の文に、この欄の項目をつなげて次へ渡します。"
+    "display_name": "gx Prompt Section",
+    "description": "基本ノードです。複数のセクションノードをつなげて一つのプロンプトを完成させます。"
   }
 }

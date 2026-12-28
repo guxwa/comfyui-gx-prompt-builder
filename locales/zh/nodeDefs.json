@@ -1,10 +1,10 @@
 {
   "GxPromptBuilder": {
-    "display_name": "gx Prompt Builder（综合）",
+    "display_name": "gx Prompt Builder",
     "description": "按分区选择内容，输出正面和负面提示词。"
   },
   "GxTagPrompt": {
-    "display_name": "gx Tag Prompt（标签）",
+    "display_name": "gx Tag Prompt",
     "description": "按原样输出所选标签，可为每行设置强度。不做随机展开。",
     "inputs": {
       "unique": {
@@ -13,7 +13,7 @@
     }
   },
   "GxWildcardPrompt": {
-    "display_name": "gx Wildcard Prompt（通配符）",
+    "display_name": "gx Wildcard Prompt",
     "description": "在此节点中展开通配符后输出。也会展开前面所连接文本中的通配符。",
     "inputs": {
       "seed": {
@@ -22,7 +22,7 @@
     }
   },
   "GxSavedPrompt": {
-    "display_name": "gx Saved Prompt（成品提示词）",
+    "display_name": "gx Saved Prompt",
     "description": "选择并输出已保存的成品提示词（固定、按顺序、随机）。",
     "inputs": {
       "seed": {
@@ -34,7 +34,7 @@
     }
   },
   "GxPromptSection": {
-    "display_name": "gx Prompt Section（分区）",
-    "description": "把此分区的内容接在前一节点的文本之后，再传给下一个节点。"
+    "display_name": "gx Prompt Section",
+    "description": "基础节点。将多个分区节点相连，组成一条完整的提示词。"
   }
 }

@@ -2,12 +2,12 @@
 
 [中文](TUTORIAL.zh.md) | [日本語](TUTORIAL.ja.md) | [Back to README](../README.md)
 
-You can follow this with the bundled samples. No model is needed until step 6.
+You can follow this with the bundled samples. Only step 6 needs a model.
 
 ![Overview](images/overview_en.png)
 
 ## 1. Open the sample workflow
-Open **Templates** in the left sidebar of ComfyUI, choose **comfyui-gx-prompt-builder**, then `1_quick_start`. Press **Run**. The finished prompt appears on the right, and it changes on each run.
+Open **Templates** in the left sidebar of ComfyUI and expand **Extensions** at the bottom of the list on the left. Choose **comfyui-gx-prompt-builder**, then open `1_quick_start`. Press **Run**. The finished prompt appears in the preview, and it changes on each run.
 
 ## 2. Add lines from the sidebar
 1. Click a section in **gx Prompt Builder**, for example *Subject*. It gets a green frame and becomes the **target**.

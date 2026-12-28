@@ -18,13 +18,13 @@ git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 第一次使用时，通配符、标签和提示词的示例会复制到 ComfyUI 的 `user/gx-prompt-builder` 文件夹，马上就能试用。
 
 ## 快速开始
-打开 ComfyUI 左侧的 **模板**，选择 **comfyui-gx-prompt-builder**，打开示例工作流：
+打开 ComfyUI 左侧的 **模板**，在左侧列表最下方展开 **扩展**，选择 **comfyui-gx-prompt-builder**，再打开示例工作流：
 
 | 工作流 | 内容 | 模型 |
 |---|---|---|
 | `1_quick_start` | 分区与通配符 | 不需要 |
 | `2_text_to_image_sdxl` | Illustrious / SDXL 完整出图流程 | 需要自备 SDXL 模型 |
-| `3_tags_and_saved_prompts` | 标签强度、按顺序输出成品提示词 | 不需要 |
+| `3_tags_and_saved_prompts` | 标签权重、按顺序输出成品提示词 | 不需要 |
 
 每一步的说明请看[教程](docs/TUTORIAL.zh.md)。
 
@@ -33,11 +33,11 @@ git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 ## 节点
 | 节点 | 作用 | 输出 |
 |---|---|---|
-| gx Prompt Builder（综合） | 自由添加、重命名、排序分区，分正面和负面。支持模板，可用逗号或自然语言连接 | positive / negative |
-| gx Tag Prompt（标签） | 按原样输出标签，每行可设强度，可去掉重复标签 | positive / negative |
-| gx Wildcard Prompt（通配符） | 从分类中随机选取，并由本节点直接展开。也会展开前面所连接的文本 | positive / negative |
-| gx Saved Prompt（成品提示词） | 固定、按顺序或随机输出已保存的提示词，也可从收藏中选取 | positive / negative / name |
-| gx Prompt Section（分区） | 每个节点一个分区，串联使用 | text |
+| gx Prompt Builder | 自由添加、重命名、排序分区，分正面和负面。支持模板，可用逗号或自然语言连接 | positive / negative |
+| gx Tag Prompt | 按原样输出标签，每行可设权重，可去掉重复标签 | positive / negative |
+| gx Wildcard Prompt | 从分类中随机选取，并由本节点直接展开。也会展开前面所连接的文本 | positive / negative |
+| gx Saved Prompt | 固定、按顺序或随机输出已保存的提示词，也可从收藏中选取 | positive / negative / name |
+| gx Prompt Section | 每个节点一个分区，串联使用 | text |
 
 ## 功能
 - **搜索**：同时搜索所有文件的分类名称和内容

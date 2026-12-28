@@ -1,5 +1,5 @@
 # Sample tags. With "label: value", only the value goes into the prompt.
-# 見本のタグ集です。「表示名: 値」の形で書くと、値だけがプロンプトに入ります。
+# サンプルのタグです。「ラベル: 値」の形で書くと、値だけがプロンプトに入ります。
 # 标签示例。写成“显示名称: 值”时，只有值会进入提示词。
 Framing:
   Full figure: full body

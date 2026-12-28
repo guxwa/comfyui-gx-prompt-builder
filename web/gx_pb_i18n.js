@@ -1,9 +1,9 @@
 // ComfyUI Prompt Builder - 画面の言葉の切り替え
-// 日本語の文を鍵にして、i18n/<言語>.json の対訳を引く。ComfyUI の言語設定に合わせる（対訳のない言語では英語）
+// 日本語の文を鍵にして、i18n/<言語>.json の対訳を引く。日本語の表示も i18n/ja.json で変えられる（ない文は鍵のまま）。ComfyUI の言語設定に合わせる（対訳のない言語では英語）
 import { app } from "../../scripts/app.js";
 
-const LANGS = ["en", "zh", "zh-TW"];
-const DICT = { ja: {} };
+const LANGS = ["ja", "en", "zh", "zh-TW"];
+const DICT = {};
 await Promise.all(LANGS.map(async (l) => {
   try { DICT[l] = await (await fetch(new URL(`./i18n/${l}.json`, import.meta.url))).json(); } catch (e) { console.warn("[gx Prompt Builder] i18n", l, e); DICT[l] = {}; }
 }));
@@ -28,7 +28,7 @@ export function tr(s, ...a) {
 let pats = null;
 export function trMsg(m) {
   const d = DICT[lang()];
-  if (typeof m !== "string" || lang() === "ja") return m;
+  if (typeof m !== "string") return m;
   if (d[m]) return d[m];
   pats ??= Object.keys(DICT.en).filter((k) => /\{\d\}/.test(k) && k.replace(/\{\d\}/g, "").length > 5)
     .map((k) => [k, new RegExp("^" + k.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "([\\s\\S]*?)") + "$")]);

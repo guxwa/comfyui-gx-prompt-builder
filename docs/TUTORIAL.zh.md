@@ -2,12 +2,12 @@
 
 [English](TUTORIAL.md) | [日本語](TUTORIAL.ja.md) | [返回说明](../README.zh.md)
 
-用附带的示例即可跟着操作。第 6 步之前不需要模型。
+用附带的示例即可跟着操作。只有第 6 步需要模型。
 
 ![界面](images/overview_zh.png)
 
 ## 1. 打开示例工作流
-打开 ComfyUI 左侧的 **模板**，选择 **comfyui-gx-prompt-builder**，再打开 `1_quick_start`。按 **运行**，右侧会显示完成的提示词，每次运行都会变化。
+打开 ComfyUI 左侧的 **模板**，在左侧列表最下方展开 **扩展**，选择 **comfyui-gx-prompt-builder**，再打开 `1_quick_start`。按 **运行**，完成的提示词会显示在右侧的预览中，每次运行都会变化。
 
 ## 2. 从侧边栏添加内容
 1. 点击 **gx Prompt Builder** 中的一个分区，例如 *Subject*。出现绿框后，它就成为**目标**。
@@ -24,7 +24,7 @@
 也可以把行直接拖到分区里。在分区中，用复选框开关某一行，点击文字即可修改。
 
 ## 3. 展开通配符
-**gx Prompt Builder** 会原样保留 `__SAMPLE/hair__` 这样的通配符。把它连接到 **gx Wildcard Prompt（通配符）**，就会替换成实际文字。节点中的 *上次输出* 显示实际使用的内容。
+**gx Prompt Builder** 会原样保留 `__SAMPLE/hair__` 这样的通配符。把它连接到 **gx Wildcard Prompt**，就会替换成实际文字。节点中的 *上次输出* 显示实际使用的内容。
 
 种子（seed）相同，结果就相同。
 
@@ -46,7 +46,7 @@
 | 整个节点 | **保存为成品提示词** |
 | 常用的内容 | **☆**：集中显示在侧边栏顶部 |
 
-已保存的成品提示词可在 **gx Saved Prompt（成品提示词）** 中使用。选择 *按顺序* 时，每次运行输出下一个，适合批量出图。请参考 `3_tags_and_saved_prompts`。
+已保存的成品提示词可在 **gx Saved Prompt** 中使用。选择 *按顺序* 时，每次运行输出下一个，适合批量出图。请参考 `3_tags_and_saved_prompts`。
 
 ## 6. 生成图片
 打开 `2_text_to_image_sdxl`，在 **Load Checkpoint** 中选择模型，按 **运行**。在自己的工作流中，把 `positive` 和 `negative` 分别连接到两个 **CLIP Text Encode** 节点的 `text` 输入。

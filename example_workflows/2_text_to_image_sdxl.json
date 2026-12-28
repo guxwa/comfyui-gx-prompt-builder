@@ -25,7 +25,7 @@
    "color": "#432",
    "bgcolor": "#653",
    "widgets_values": [
-    "# Text to image (Illustrious / SDXL)\n1. Choose your model in **Load Checkpoint**. Any SDXL-based model works (Illustrious, NoobAI, Pony, etc.).\n2. Press **Run**.\n3. To change the layout of sections, press **Templates ▾** in **gx Prompt Builder**.\n\n---\n# 文生图（Illustrious / SDXL）\n1. 在 **Load Checkpoint** 中选择你的模型。任何基于 SDXL 的模型都可以（Illustrious、NoobAI、Pony 等）。\n2. 按 **运行**。\n3. 要更改分区结构，请按 **gx Prompt Builder** 中的 **模板▾**。\n\n---\n# 画像を作る（Illustrious / SDXL）\n1. **Load Checkpoint** で、手持ちのモデルを選びます。SDXL系ならどれでも使えます（Illustrious・NoobAI・Ponyなど）。\n2. **実行** を押します。\n3. 欄の分け方を変えるときは、**gx Prompt Builder** の **ひな形▾** を押します。"
+    "# Text to image (Illustrious / SDXL)\n1. Choose your model in **Load Checkpoint**. Any SDXL-based model works (Illustrious, NoobAI, Pony, etc.).\n2. Press **Run**.\n3. To change the layout of sections, press **Templates ▾** in **gx Prompt Builder**.\n\n---\n# 文生图（Illustrious / SDXL）\n1. 在 **Load Checkpoint** 中选择你的模型。任何基于 SDXL 的模型都可以（Illustrious、NoobAI、Pony 等）。\n2. 按 **运行**，各分区中的通配符会展开并开始生成图片。\n3. 要更改分区结构，请从 **gx Prompt Builder** 的 **模板▾** 中选择要使用的模板。\n\n---\n# プロンプトビルダーを使って画像を作る（Illustrious / SDXL）\n1. **Load Checkpoint** で、手持ちのモデルを選択してください。SDXL系ならどれでも使えます（Illustrious・NoobAI・Ponyなど）。\n2. **実行する** と、各セクションに配置されたワイルドカードが展開されて画像生成が開始されます。\n3. セクションの分類を変更する際には、**gx Prompt Builder** の **セクションセット▾** から利用したいセクションセットを選択します。"
    ]
   },
   {
