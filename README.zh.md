@@ -9,11 +9,21 @@ ComfyUI 的提示词组合工具。在侧边栏浏览通配符和标签文件（
 界面语言跟随 ComfyUI 的语言设置：简体中文、繁体中文、英文、日文。其他语言显示英文。
 
 ## 安装
+### 使用 ComfyUI Manager（推荐）
+1. 打开 ComfyUI 右上角的 **管理扩展**
+2. 搜索 `gx Prompt Builder`，按 **安装**
+3. 重启 ComfyUI
+
+按钮的名称和位置可能因 ComfyUI 版本而异。
+
+### 使用 Git
 ```
 cd ComfyUI/custom_nodes
 git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 ```
-重启 ComfyUI 即可，无需安装其他内容。
+重启 ComfyUI 即可。
+
+无需安装其他内容。
 
 第一次使用时，通配符、标签和提示词的示例会复制到 ComfyUI 的 `user/gx-prompt-builder` 文件夹，马上就能试用。
 

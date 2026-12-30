@@ -94,6 +94,14 @@ ComfyUI-Lora-Manager の Text ノードや Prompt ノードなど、ワイルド
 gx Saved Prompt の「順番」では、seed の値によって出力するプロンプトが決まります。選択方法を「順番」にすると、seed は実行するたびに1ずつ増える設定に切り替わります。
 
 ## インストール
+### ComfyUI Manager を使う（おすすめ）
+1. ComfyUI の右上にある「拡張機能の管理」を開きます
+2. `gx Prompt Builder` を検索し、「インストール」を押します
+3. ComfyUI を再起動します
+
+ボタンの名前や位置は、ComfyUI のバージョンによって異なることがあります。
+
+### Git を使う
 ```
 cd ComfyUI/custom_nodes
 git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git

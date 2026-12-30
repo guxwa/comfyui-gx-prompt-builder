@@ -9,11 +9,21 @@ A prompt-building toolkit for ComfyUI. Browse your wildcard and tag files (YAML 
 The interface follows your ComfyUI language: English, Simplified Chinese, Traditional Chinese or Japanese. Other languages show English.
 
 ## Install
+### With ComfyUI Manager (recommended)
+1. Open **Manage extensions** at the top right of ComfyUI
+2. Search for `gx Prompt Builder` and press **Install**
+3. Restart ComfyUI
+
+Button names and positions may differ depending on your ComfyUI version.
+
+### With Git
 ```
 cd ComfyUI/custom_nodes
 git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 ```
-Restart ComfyUI. There is nothing else to install.
+Restart ComfyUI.
+
+There is nothing else to install.
 
 On first use, sample wildcards, tags and prompts are copied to `user/gx-prompt-builder` inside your ComfyUI folder, so you can try everything right away.
 
