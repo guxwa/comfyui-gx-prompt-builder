@@ -4,6 +4,8 @@
 
 A prompt-building toolkit for ComfyUI. Browse your wildcard and tag files (YAML / TXT) in a sidebar, collect lines into named sections, and output positive and negative prompts.
 
+New here? The **[introduction page](https://prompt-builder.omeso.jp/)** (in Japanese) shows the main features with screenshots and lets you try wildcards in your browser.
+
 ![Overview](docs/images/overview_en.png)
 
 The interface follows your ComfyUI language: English, Simplified Chinese, Traditional Chinese or Japanese. Other languages show English.
