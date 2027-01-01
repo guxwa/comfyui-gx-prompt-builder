@@ -29,6 +29,8 @@ There is nothing else to install.
 
 On first use, sample wildcards, tags and prompts are copied to `user/gx-prompt-builder` inside your ComfyUI folder, so you can try everything right away.
 
+`basic-wildcards.yaml` holds 434 basic words for hair, outfits, poses, places, light, art styles and more (all ages). If you have used version 1.0.2 or earlier, it is not added automatically: copy `samples/Wildcards/basic-wildcards.yaml` from this node's folder to your wildcard folder, then press **↻** in the sidebar.
+
 ## Quick start
 Open **Templates** in the left sidebar of ComfyUI and expand **Extensions** at the bottom of the list on the left. Choose **comfyui-gx-prompt-builder** and open a sample workflow:
 

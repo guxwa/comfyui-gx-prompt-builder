@@ -29,6 +29,8 @@ git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 
 第一次使用时，通配符、标签和提示词的示例会复制到 ComfyUI 的 `user/gx-prompt-builder` 文件夹，马上就能试用。
 
+`basic-wildcards.yaml` 收录了 434 个基础词汇（英文，全年龄），包括发型、服装、姿势、场景、光线、画风等。如果从 1.0.2 或更早的版本开始使用，不会自动添加：请把本节点文件夹中的 `samples/Wildcards/basic-wildcards.yaml` 复制到自己的通配符文件夹，然后按侧边栏的 **↻**。
+
 ## 快速开始
 打开 ComfyUI 左侧的 **模板**，在左侧列表最下方展开 **扩展**，选择 **comfyui-gx-prompt-builder**，再打开示例工作流：
 

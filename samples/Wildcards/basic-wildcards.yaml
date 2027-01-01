@@ -1,0 +1,487 @@
+# Basic words, all ages. Use them like __BASIC/hair/color__. Feel free to edit or delete this file.
+# 基本の言葉です(全年齢向け)。__BASIC/hair/color__ のように呼び出します。書き換えても、消してもかまいません。
+# 基础词汇（全年龄）。像 __BASIC/hair/color__ 这样调用。可随意修改或删除。
+BASIC:
+  people:
+  - 1girl, solo
+  - 1boy, solo
+  - 1girl, solo, mature female
+  - 1boy, solo, mature male
+  - 1girl, solo, old woman
+  - 1boy, solo, old man
+  - 1boy, 1girl
+  - 2girls
+  - 2boys
+  - no humans
+  hair:
+    length:
+    - very short hair
+    - short hair
+    - medium hair
+    - long hair
+    - very long hair
+    color:
+    - black hair
+    - brown hair
+    - light brown hair
+    - blonde hair
+    - orange hair
+    - red hair
+    - pink hair
+    - purple hair
+    - blue hair
+    - light blue hair
+    - green hair
+    - grey hair
+    - white hair
+    - two-tone hair
+    - gradient hair
+    style:
+    - straight hair
+    - wavy hair
+    - curly hair
+    - messy hair
+    - spiked hair
+    - bob cut
+    - hime cut
+    - ponytail
+    - side ponytail
+    - low ponytail
+    - twintails
+    - low twintails
+    - single braid
+    - twin braids
+    - hair bun
+    - double bun
+    - half updo
+    - undercut
+    bangs:
+    - blunt bangs
+    - swept bangs
+    - parted bangs
+    - hair between eyes
+    - hair over one eye
+    - forehead
+  eyes:
+  - brown eyes
+  - black eyes
+  - blue eyes
+  - aqua eyes
+  - green eyes
+  - yellow eyes
+  - orange eyes
+  - red eyes
+  - pink eyes
+  - purple eyes
+  - grey eyes
+  - heterochromia
+  expression:
+  - light smile
+  - smile
+  - grin
+  - laughing
+  - smirk
+  - serious
+  - expressionless
+  - closed eyes
+  - one eye closed
+  - half-closed eyes
+  - surprised
+  - wide-eyed
+  - blush
+  - embarrassed
+  - pout
+  - frown
+  - angry
+  - sad
+  - tears
+  - worried
+  - nervous
+  - sleepy
+  - tongue out
+  - open mouth
+  outfit:
+    everyday:
+    - t-shirt, jeans
+    - white shirt, black pants
+    - hoodie, shorts
+    - oversized shirt, leggings
+    - sweater, plaid skirt
+    - turtleneck sweater, long skirt
+    - cardigan, white shirt, pleated skirt
+    - blouse, high-waist skirt
+    - denim jacket, t-shirt
+    - leather jacket, black pants
+    - overalls, striped shirt
+    - sundress, straw hat
+    - trench coat, scarf
+    - winter coat, mittens
+    - track suit
+    - pajamas
+    work:
+    - business suit, necktie
+    - suit, pencil skirt
+    - apron, shirt, sleeves rolled up
+    - chef, chef hat
+    - waiter
+    - waitress
+    - lab coat, shirt
+    - nurse
+    - police uniform, police hat
+    - firefighter
+    - military uniform
+    - pilot suit
+    - jumpsuit, gloves, tools
+    - butler, tailcoat, white gloves
+    - maid, maid headdress
+    - idol clothes
+    japanese:
+    - kimono, obi
+    - furisode, hair flower
+    - yukata, hand fan
+    - hakama, haori
+    - miko, red hakama
+    - samurai, japanese armor
+    - ninja, black scarf
+    - happi, headband
+    fantasy:
+    - knight, plate armor, cape
+    - leather armor, belt pouch, adventurer
+    - wizard, robe, wizard hat
+    - witch, witch hat, black dress
+    - hooded cloak, gloves
+    - king, crown, fur-trimmed cape
+    - princess, tiara, long dress, frills
+    - priest, white robe
+    - pirate, pirate hat, coat
+    - steampunk, goggles, vest
+    - cyberpunk, neon trim, jacket
+    - spacesuit, science fiction
+    formal:
+    - tuxedo, bowtie
+    - black suit, suit jacket, black vest, necktie
+    - evening gown, necklace
+    - black dress, pearl necklace
+    - wedding dress, bridal veil
+    - gothic lolita, frills
+    - china dress
+    - hanbok, korean clothes
+  accessory:
+  - glasses
+  - round eyewear
+  - sunglasses
+  - earrings
+  - necklace
+  - choker
+  - scarf
+  - hair ribbon
+  - hair bow
+  - hairclip
+  - hair flower
+  - hairband
+  - headphones
+  - beanie
+  - baseball cap
+  - beret
+  - straw hat
+  - top hat
+  - gloves
+  - wristwatch
+  - backpack
+  - shoulder bag
+  pose:
+    body:
+    - standing
+    - sitting
+    - sitting, chair, crossed legs
+    - sitting, hugging own legs
+    - seiza
+    - kneeling
+    - squatting
+    - lying, on back
+    - lying, on side
+    - leaning forward
+    - leaning back
+    - against wall
+    - walking
+    - running
+    - jumping
+    - floating
+    - dancing
+    - stretching
+    - fighting stance
+    hands:
+    - hands in pockets
+    - hand on hip
+    - crossed arms
+    - arms behind back
+    - arms up
+    - outstretched arms
+    - own hands together
+    - hand on own chest
+    - hand on own chin
+    - head rest
+    - adjusting eyewear
+    - hand in own hair
+    - waving
+    - "v"
+    - thumbs up
+    - pointing
+    - reaching, outstretched hand
+    - salute
+    look:
+    - looking at viewer
+    - looking away
+    - looking up
+    - looking down
+    - looking back
+    - looking to the side
+    - facing away
+    - from side, profile
+  action:
+  - reading, book
+  - writing, pen
+  - drawing, sketchbook
+  - "painting \\(action\\), paintbrush, easel"
+  - drinking, mug
+  - eating
+  - cooking, frying pan
+  - holding phone, smartphone
+  - typing, laptop
+  - playing instrument, guitar
+  - playing piano, piano
+  - singing, microphone
+  - listening to music, headphones
+  - taking picture, camera
+  - holding umbrella
+  - holding flower, bouquet
+  - watering can, gardening
+  - fishing, fishing rod
+  - riding bicycle
+  - sleeping
+  - holding sword
+  - casting spell, magic circle
+  place:
+    indoor:
+    - bedroom, bed, window
+    - living room, couch
+    - kitchen, counter
+    - library, bookshelf
+    - classroom, desk, chalkboard
+    - office, desk, monitor
+    - cafe, table, window
+    - restaurant, table
+    - "bar \\(place\\), bottle, stool"
+    - bookstore, bookshelf
+    - flower shop, flower pot
+    - convenience store, shelf
+    - "art studio, easel, canvas \\(object\\)"
+    - workshop, tools, workbench
+    - train interior, window
+    - stage, stage lights
+    - museum, statue
+    - aquarium, fish
+    - greenhouse, plant
+    - tatami, shouji, japanese house
+    town:
+    - city, skyscraper
+    - street, storefront
+    - alley
+    - crosswalk, traffic light
+    - rooftop, chain-link fence
+    - train station platform
+    - bridge, river
+    - park, bench, tree
+    - market stall, crowd
+    - harbor, boat
+    - residential area, utility pole, power lines
+    - shrine, torii, stone stairs
+    - summer festival, paper lantern, food stand
+    - european architecture, cobblestone
+    - amusement park, ferris wheel
+    nature:
+    - beach, ocean
+    - cliff, ocean, horizon
+    - forest, sunlight
+    - bamboo forest, path
+    - flower field
+    - sunflower, flower field
+    - field, grass, hill
+    - wheat field
+    - lake, reflection
+    - waterfall, moss, rock
+    - river, stone, tree
+    - mountain, cloud
+    - mountain, snow, pine tree
+    - desert, dune
+    fantasy:
+    - cave, crystal
+    - underwater, coral reef
+    - castle, tower
+    - throne room, red carpet
+    - ruins, overgrown
+    - dungeon, torch, stone wall
+    - floating island, waterfall
+    - enchanted forest, glowing mushroom
+    - magic shop, potion, candle
+    - airship, cloud
+    - spaceship interior, monitor
+    - space, planet, starry sky
+    - futuristic city, neon lights
+    - post-apocalypse, ruined building
+  background:
+  - white background, simple background
+  - grey background, simple background
+  - black background, simple background
+  - gradient background
+  - blurry background
+  - floral background
+  - starry background
+  - abstract background
+  time:
+  - sunrise, morning
+  - day, blue sky
+  - sunset, orange sky
+  - dusk, purple sky
+  - night, night sky
+  - night, full moon
+  - night, starry sky
+  weather:
+  - clear sky
+  - cloudy sky
+  - cumulonimbus cloud
+  - rain, puddle
+  - heavy rain, storm
+  - lightning, storm
+  - snowing
+  - fog
+  - wind, floating hair
+  - rainbow
+  season:
+  - "spring \\(season\\), cherry blossoms, falling petals"
+  - summer, sunflower
+  - autumn, autumn leaves
+  - winter, snow, bare tree
+  light:
+  - sunlight
+  - dappled sunlight
+  - light rays
+  - backlighting
+  - sidelighting
+  - soft lighting
+  - dramatic lighting
+  - candlelight
+  - moonlight
+  - neon lights
+  - lens flare
+  - bokeh
+  - light particles
+  - glowing
+  - dark, shadow
+  camera:
+    framing:
+    - close-up
+    - portrait
+    - upper body
+    - cowboy shot
+    - full body
+    - wide shot
+    - very wide shot
+    angle:
+    - from above
+    - from below
+    - from side
+    - from behind
+    - straight-on
+    - dutch angle
+    - from above, aerial view
+    effect:
+    - pov
+    - depth of field
+    - motion blur
+    - fisheye
+    - foreshortening
+    - silhouette
+    - reflection
+    - film grain
+    - chromatic aberration
+  style:
+  - anime coloring
+  - flat color
+  - lineart, monochrome
+  - greyscale, monochrome
+  - sketch
+  - "watercolor \\(medium\\)"
+  - "oil painting \\(medium\\)"
+  - "ink \\(medium\\)"
+  - "colored pencil \\(medium\\)"
+  - "pastel \\(medium\\)"
+  - ukiyo-e
+  - art nouveau
+  - pixel art
+  - chibi
+  - retro artstyle
+  - photorealistic
+  - 3d
+  palette:
+  - colorful
+  - pastel colors
+  - muted color
+  - high contrast
+  - limited palette
+  - spot color
+  - sepia
+  - warm color palette
+  - cool color palette
+  - blue theme
+  - red theme
+  - green theme
+  - purple theme
+  animal:
+  - cat
+  - black cat
+  - dog
+  - shiba inu
+  - rabbit
+  - fox
+  - bear
+  - wolf
+  - deer
+  - horse
+  - owl
+  - crow
+  - penguin
+  - butterfly
+  - goldfish
+  - whale
+  - dragon
+  food:
+  - strawberry shortcake
+  - parfait
+  - pancake, syrup
+  - doughnut
+  - ice cream cone
+  - macaron
+  - sandwich
+  - burger, french fries
+  - pizza
+  - ramen, chopsticks
+  - sushi
+  - onigiri
+  - curry rice
+  - bento
+  - taiyaki
+  - dango
+  - coffee, coffee mug
+  - tea, teacup
+  random:
+    look:
+    - "__BASIC/hair/color__, __BASIC/hair/style__, __BASIC/eyes__"
+    outfit:
+    - "{__BASIC/outfit/everyday__|__BASIC/outfit/work__|__BASIC/outfit/japanese__|__BASIC/outfit/fantasy__|__BASIC/outfit/formal__}"
+    place:
+    - "{__BASIC/place/indoor__|__BASIC/place/town__|__BASIC/place/nature__|__BASIC/place/fantasy__}"
+    outdoor:
+    - "{__BASIC/place/town__|__BASIC/place/nature__}, __BASIC/time__"
+    camera:
+    - "__BASIC/camera/framing__, __BASIC/camera/angle__"

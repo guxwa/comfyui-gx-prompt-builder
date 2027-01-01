@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.0
+- Add 434 basic words in 33 categories, and 5 categories that combine them at random (`samples/Wildcards/basic-wildcards.yaml`). They are copied on first use only; see the README to add them to an existing setup
+
 ## 1.0.2
 - Security: folders can no longer be changed from the ComfyUI screen. Edit `settings.json` instead; ⚙ shows the folders and where the file is
 - `settings.json` is created on first use, and ⚙ shows a message if it has a mistake

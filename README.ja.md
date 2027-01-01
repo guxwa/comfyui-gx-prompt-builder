@@ -113,6 +113,8 @@ git clone https://github.com/guxwa/comfyui-gx-prompt-builder.git
 ## 設定
 インストール後、すぐに使い始められます。初回の使用時に、ワイルドカード・タグ・プロンプトのサンプルが ComfyUI の `user/gx-prompt-builder` にコピーされます。
 
+`basic-wildcards.yaml` には、髪型・服・ポーズ・場所・光・画風など、434個の基本の言葉（英語、全年齢向け）が入っています。1.0.2 以前から使っている場合は自動では追加されません。このツールのフォルダにある `samples/Wildcards/basic-wildcards.yaml` を、自分のワイルドカードのフォルダにコピーして、サイドバーの「↻」を押してください。
+
 自分のフォルダを読み込むには、設定ファイル `user/gx-prompt-builder/settings.json` を書き換えます。
 
 1. サイドバーの「⚙」を押して、設定ファイルの場所を確認します
